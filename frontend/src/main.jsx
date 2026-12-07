@@ -101,7 +101,7 @@ function Auth({ onLogin, onDemo, onToggle, signup, passwordChanged }) {
       </div>
     </section>
     <figure className="welcome-preview">
-      <img src="/open-work-demo.jpg" width="997" height="560" alt="The demo board overview showing three members’ goals, weekly tasks, and progress" />
+      <img src="/open-work-demo.jpg" width="1096" height="740" alt="The demo board overview showing three members’ goals, weekly tasks, and progress" />
       <figcaption>The Sunday Circle demo board</figcaption>
     </figure>
   </main>
