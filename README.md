@@ -1,0 +1,55 @@
+# Open Work
+
+A private career accountability dashboard for small groups. Members can read the group’s goals and check-ins and edit their own. Each person can add calendar-quarter goals, record weekly tasks under goals or as standalone tasks, and set up custom weekly trackers with numeric targets.
+
+## Run locally
+
+Use Node.js 22.12 or newer and a running MongoDB instance. The default connection uses a local MongoDB server. You can also put a hosted MongoDB connection string in `.env`.
+
+```sh
+npm ci
+cp .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Paste the generated value into `SESSION_SECRET` in `.env`, then start both services.
+
+```sh
+npm run dev
+```
+
+Open [the dashboard](http://localhost:5173). It opens on a sample board with browser-local edits. Use the sidebar to switch between views. The header’s Dark mode toggle saves your preference in the current browser.
+
+- **Overview** shows each member’s task completion for the selected week, month, and quarter, along with group progress and any shared tasks.
+- **Weekly updates** contains goal-linked and standalone tasks, check-in notes, and weekly tracker settings and values.
+- **Quarterly updates** is where contributors, editors, and owners edit their goals for a selected calendar quarter.
+- **Year summary** shows your annual totals and expandable sections for all four calendar quarters. Each quarter includes your goals, tasks, tracker totals, and reflection, plus a separate member progress area. The reflection opens in the final week and can be edited afterward. Use Monthly activity to browse weeks and see their task completion colors.
+- **Profile** is where you edit your display name, short bio, and photo. Your profile details are visible to members of boards you share.
+- **Boards** is where you create or join a board. Owners can generate separate single-use codes that expire after seven days. When creating a code, choose the access level it grants.
+
+| Role | Access |
+| --- | --- |
+| Viewer | Read the board and follow progress |
+| Contributor | Read the board and edit their own goals and check-ins |
+| Editor | Contributor access plus board renaming and shared task management |
+| Owner | Editor access plus creating invitation codes |
+
+During each catch-up, review the selected week’s commitments, then use the next-week arrow to record new ones. The history menu jumps to weeks with saved entries. Turn on **Repeat weekly** for a goal-linked task to carry it into later weeks of the same quarter. Each repeat starts unchecked. Uncheck the repeat option or remove the task and save to stop future copies. In Weekly updates, use **Add metric** to set a name and target you can reuse every week. Record the selected week’s completed amounts in the check-in. New weeks start at zero. Task completion shows completed tasks divided by all saved tasks for the calendar month and quarter. Months use the week ending date and quarters use the week starting date. Existing goals from before quarterly tracking are carried into the current quarter the first time they load.
+
+## Architecture
+
+- `frontend/` contains the React views and Vite development server.
+- `backend/models/` contains Mongoose schemas for users, boards, and weekly entries.
+- `backend/controllers/` handles account, board, and check-in operations.
+- `backend/routes/` defines the HTTP API. Authentication and board membership checks gate private requests.
+- Accounts can belong to multiple boards. Joining a board grants visibility into its entries. The API derives write ownership from the signed-in session.
+
+## Serve a production build
+
+```sh
+npm ci
+npm run build
+NODE_ENV=production npm start
+```
+
+Serve the Express app behind HTTPS and supply production MongoDB and session credentials through environment variables. Production session cookies require HTTPS. Use the same browser origin for the frontend and API. For a public deployment, configure request limits at the hosting layer, especially on signup and sign-in.
