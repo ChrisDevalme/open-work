@@ -18,7 +18,7 @@ Paste the generated value into `SESSION_SECRET` in `.env`, then start both servi
 npm run dev
 ```
 
-Open [the dashboard](http://localhost:5173). It opens on a sample board with browser-local edits. Use the sidebar to switch between views. The Dark mode toggle under Profile → Appearance saves your preference in the current browser.
+Open [the dashboard](http://localhost:5173). It opens on a sample board with browser-local edits. Use the sidebar on desktop or the bottom tabs on phones to switch between views. The Dark mode toggle under Profile → Appearance saves your preference in the current browser.
 
 - **Overview** shows each member’s task completion for the selected week, month, and quarter, along with group progress and any shared tasks. Owners and editors can add group tasks here. A shared task is done once everyone with contributor access or higher marks their part done.
 - **Weekly updates** contains goal-linked and standalone tasks, check-in notes, and weekly tracker settings and values.

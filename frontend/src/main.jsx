@@ -6,6 +6,7 @@ import { projectRecurringEntries } from '../../shared/recurring-tasks.js'
 import { monthNames, YearCalendar } from './year-calendar.jsx'
 import { Avatar, ProfileEditor } from './profile.jsx'
 import { RemoveButton } from './remove-button.jsx'
+import { pages, WorkspaceNav } from './workspace-nav.jsx'
 import './style.css'
 
 const demoUser = { id: 'you', name: 'Alex' }
@@ -900,14 +901,6 @@ function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
     </>}
   </>
 }
-const pages = [
-  { path: '/', label: 'Overview' },
-  { path: '/updates', label: 'Weekly updates' },
-  { path: '/quarterly', label: 'Quarterly updates' },
-  { path: '/year', label: 'Year summary' },
-  { path: '/boards', label: 'Boards' },
-  { path: '/profile', label: 'Profile' },
-]
 const currentPage = () => {
   const path = window.location.pathname
   if (path === '/quarter') return '/year'
@@ -1109,10 +1102,7 @@ function App() {
       onBack={() => { navigate('/'); setMode('auth') }}
       onSuccess={() => { clearAccount('auth'); setPasswordChanged(true); navigate('/') }} /> :
       mode === 'auth' ? <Auth onLogin={login} onBack={() => setMode('demo')} passwordChanged={passwordChanged} /> : <div className="workspace">
-      <nav className="workspace-nav" aria-label="Workspace pages">
-        {pages.map(item => <a key={item.path} href={item.path} aria-current={page === item.path ? 'page' : undefined}
-          onClick={event => openPage(event, item.path)}>{item.label}</a>)}
-      </nav>
+      <WorkspaceNav page={page} openPage={openPage} />
       <main>
         <Notice error={error} />
         {page === '/profile' ? <ProfileEditor key={profile.id} user={profile} save={saveProfile} isDemo={isDemo}

@@ -155,13 +155,20 @@ input[type="checkbox"] { accent-color: var(--accent); }
   border-radius: var(--radius);
 }
 .workspace-nav a {
-  padding: .56rem .7rem;
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  min-width: 0;
+  padding: .56rem .48rem;
   border-radius: 6px;
   color: var(--muted);
-  font-size: .85rem;
+  font-size: .82rem;
   font-weight: 620;
   text-decoration: none;
 }
+.workspace-nav-icon { width: 1rem; height: 1rem; flex-shrink: 0; }
+.workspace-nav-label { white-space: nowrap; }
+.workspace-nav-short { display: none; }
 .workspace-nav a:hover, .workspace-nav a:focus-visible { background: var(--accent-wash); color: var(--accent-dark); }
 main { width: 100%; max-width: 1330px; min-width: 0; margin: 0 auto; padding: 1.25rem clamp(1rem, 3vw, 2rem) 4rem; }
 
@@ -300,7 +307,36 @@ form > button, .tracker-settings > button { justify-self: start; }
 @media (max-width: 600px) {
   .hero { align-items: start; flex-direction: column; }
   .editors, .completion-periods { grid-template-columns: minmax(0, 1fr); }
-  .workspace-nav a { padding: .42rem .55rem; }
+  .top { padding-top: calc(.6rem + env(safe-area-inset-top, 0px)); }
+  .workspace-nav {
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: .12rem;
+    margin: 0;
+    padding: .38rem max(.3rem, env(safe-area-inset-right, 0px)) calc(.38rem + env(safe-area-inset-bottom, 0px)) max(.3rem, env(safe-area-inset-left, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: 0 -4px 16px var(--shadow);
+  }
+  .workspace-nav a {
+    min-height: 48px;
+    flex-direction: column;
+    justify-content: center;
+    gap: .23rem;
+    padding: .3rem .08rem;
+    font-size: .64rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .workspace-nav a[aria-current="page"] { font-weight: 750; }
+  .workspace-nav a:focus-visible { outline-offset: -2px; }
+  .workspace-nav-icon { width: 1.2rem; height: 1.2rem; }
+  .workspace-nav-label { display: none; }
+  .workspace-nav-short { display: block; }
+  .workspace main { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 480px) {
   .tracker-settings-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
