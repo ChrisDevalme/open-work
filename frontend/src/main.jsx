@@ -58,8 +58,8 @@ function useAction() {
 function Notice({ error, status }) {
   return error ? <p className="error" role="alert">{error}</p> : status ? <p role="status">{status}</p> : null
 }
-function Auth({ onLogin, onBack, passwordChanged }) {
-  const [signup, setSignup] = useState(false)
+function Auth({ onLogin, onDemo, onToggle, signup, passwordChanged }) {
+  const [loginFailed, setLoginFailed] = useState(false)
   const [forgot, setForgot] = useState(false)
   const { error, busy, run } = useAction()
   if (forgot) return <PasswordResetRequest onBack={() => setForgot(false)} />
@@ -71,24 +71,40 @@ function Auth({ onLogin, onBack, passwordChanged }) {
     </section>
     <section className="panel welcome-form" aria-labelledby="welcome-form-title">
       <h2 id="welcome-form-title">{signup ? 'Create an account' : 'Sign in'}</h2>
+      <p className="muted welcome-form-description">{signup ? 'Get started with your own board or join a group.' : 'Enter your email and password to open your workspace.'}</p>
       {passwordChanged && !signup && <p role="status">Password updated. Sign in with your new password.</p>}
       <form onSubmit={event => {
         event.preventDefault()
         const values = Object.fromEntries(new FormData(event.currentTarget))
-        run(async () => onLogin(await api(signup ? '/register' : '/login', 'POST', values)))
+        run(async () => {
+          let profile
+          try {
+            profile = await api(signup ? '/register' : '/login', 'POST', values)
+          } catch (err) {
+            if (!signup) setLoginFailed(true)
+            throw err
+          }
+          onLogin(profile)
+        })
       }}>
         {signup && <label>Name<input name="name" maxLength="80" autoComplete="name" required /></label>}
         <label>Email<input name="email" type="email" maxLength="254" autoComplete="email" required /></label>
         <label>Password<input name="password" type="password" minLength={signup ? 6 : undefined} maxLength="128" autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
         <Notice error={error} />
-        <button className="primary" disabled={busy}>{signup ? 'Create account' : 'Sign in'}</button>
+        {loginFailed && <button type="button" className="text-button welcome-recovery" onClick={() => setForgot(true)}>Forgot password?</button>}
+        <button className="primary welcome-submit" disabled={busy}>{signup ? 'Create account' : 'Sign in'}</button>
       </form>
-      <div className="actions">
-        <button onClick={() => setSignup(!signup)}>{signup ? 'Use an existing account' : 'Create an account'}</button>
-        {!signup && <button onClick={() => setForgot(true)}>Forgot password?</button>}
-        <button onClick={onBack}>View demo</button>
+      <div className="welcome-links">
+        <p>{signup ? 'Already have an account?' : 'New to Open Work?'}{' '}
+          <button className="text-button" onClick={onToggle} disabled={busy}>{signup ? 'Sign in' : 'Create an account'}</button>
+        </p>
+        <button className="welcome-demo-button" onClick={onDemo} disabled={busy}>Explore the live demo</button>
       </div>
     </section>
+    <figure className="welcome-preview">
+      <img src="/open-work-demo.jpg" alt="The demo board overview showing three members’ goals, weekly tasks, and progress" />
+      <figcaption>The Sunday Circle demo board</figcaption>
+    </figure>
   </main>
 }
 function PasswordResetRequest({ onBack }) {
@@ -1025,6 +1041,12 @@ function App() {
     try { localStorage.setItem('weekly-circle-theme', theme) } catch {}
   }
 
+  function openAuth(nextMode = 'auth') {
+    setPasswordChanged(false)
+    setMode(nextMode)
+    window.scrollTo(0, 0)
+  }
+
   return <>
     <header className="top"><a href="/" onClick={event => openPage(event, '/')} className="brand">
       <img className="brand-mark" src="/open-work.png" alt="" width="32" height="32" />Open Work</a>
@@ -1037,15 +1059,27 @@ function App() {
           </label>}
           <a className="header-profile" href="/profile" aria-label={user.name + ' profile'}
             onClick={event => openPage(event, '/profile')}><Avatar person={user} /><span>{user.name}</span></a>
-        </div> : isDemo && <button onClick={() => { setPasswordChanged(false); setMode('auth') }}>Sign in</button>)}
+        </div> : isDemo && page !== '/' && <button onClick={() => openAuth()}>Sign in</button>)}
       </div>
     </header>
     {page === '/reset-password' ? <NewPassword
       onBack={() => { navigate('/'); setMode('auth') }}
       onSuccess={() => { clearAccount('auth'); setPasswordChanged(true); navigate('/') }} /> :
-      mode === 'auth' ? <Auth onLogin={login} onBack={() => setMode('demo')} passwordChanged={passwordChanged} /> : <div className="workspace">
+      (mode === 'auth' || mode === 'signup') ? <Auth key={mode} onLogin={login}
+        signup={mode === 'signup'} onToggle={() => openAuth(mode === 'signup' ? 'auth' : 'signup')}
+        onDemo={() => { navigate('/'); setMode('demo') }} passwordChanged={passwordChanged} /> : <div className="workspace">
       <WorkspaceNav page={page} openPage={openPage} />
       <main>
+        {isDemo && page === '/' && <section className="panel demo-intro" aria-labelledby="demo-title">
+          <div>
+            <h2 id="demo-title">Live demo</h2>
+            <p>Explore a sample board for a group of three to see how quarterly goals, weekly check-ins, and shared progress work. Sign in or create an account when you’re ready.</p>
+          </div>
+          <div className="actions">
+            <button onClick={() => openAuth()}>Sign in</button>
+            <button className="primary" onClick={() => openAuth('signup')}>Create an account</button>
+          </div>
+        </section>}
         <Notice error={error} />
         {page === '/profile' ? <ProfileEditor key={profile.id} user={profile} save={saveProfile} isDemo={isDemo}
           signOut={logout} removeAccount={removeAccount} darkMode={darkMode} toggleTheme={toggleTheme} />
