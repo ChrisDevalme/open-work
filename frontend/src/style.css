@@ -366,6 +366,27 @@ body:has(.welcome) {
 .welcome-form input { min-height: 46px; padding: .65rem .75rem; background: var(--canvas); }
 .welcome-form :is(input, .welcome-submit, .welcome-demo-button) { border-radius: .65rem; }
 .welcome-submit, .welcome-demo-button { width: 100%; min-height: 46px; }
+.welcome-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+}
+.welcome-submit:disabled { opacity: .9; cursor: wait; }
+.welcome-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: welcome-spin .8s linear infinite;
+}
+@keyframes welcome-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-spinner { animation: none; }
+}
+.welcome-pending { color: var(--muted); font-size: .83rem; text-align: center; }
+.welcome-pending:empty { position: absolute; }
 .welcome-submit.primary { background: #174941; border-color: #174941; color: var(--brand-white); }
 .welcome-submit.primary:hover { background: #0d372f; border-color: #0d372f; }
 :root[data-theme="dark"] .welcome-submit.primary { background: #f7d898; border-color: var(--brand-gold); color: #24322c; }

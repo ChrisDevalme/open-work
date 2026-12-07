@@ -123,8 +123,7 @@ export function requestPasswordReset(req, res) {
   if (!origin || !process.env.RESEND_API_KEY || !process.env.PASSWORD_RESET_FROM) {
     return res.status(503).json({ error: 'Password reset email is unavailable right now.' })
   }
-  const delivery = sendResetLink(email, origin).catch(() => console.error('Password reset email delivery failed.'))
-  req.app.locals.deferWork?.(delivery)
+  void sendResetLink(email, origin).catch(() => console.error('Password reset email delivery failed.'))
   res.json({ ok: true })
 }
 

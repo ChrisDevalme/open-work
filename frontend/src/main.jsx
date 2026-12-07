@@ -74,6 +74,7 @@ function Auth({ onLogin, onDemo, onToggle, signup, passwordChanged }) {
       {passwordChanged && !signup && <p role="status">Password updated. Sign in with your new password.</p>}
       <form onSubmit={event => {
         event.preventDefault()
+        if (busy) return
         const values = Object.fromEntries(new FormData(event.currentTarget))
         run(async () => {
           let profile
@@ -90,8 +91,12 @@ function Auth({ onLogin, onDemo, onToggle, signup, passwordChanged }) {
         <label>Email<input name="email" type="email" maxLength="254" autoComplete="email" required /></label>
         <label>Password<input name="password" type="password" minLength={signup ? 6 : undefined} maxLength="128" autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
         <Notice error={error} />
-        {loginFailed && <button type="button" className="text-button welcome-recovery" onClick={() => setForgot(true)}>Forgot password?</button>}
-        <button className="primary welcome-submit" disabled={busy}>{signup ? 'Create account' : 'Sign in'}</button>
+        {loginFailed && <button type="button" className="text-button welcome-recovery" disabled={busy} onClick={() => setForgot(true)}>Forgot password?</button>}
+        <button className="primary welcome-submit" disabled={busy}>
+          {busy && <span className="welcome-spinner" aria-hidden="true" />}
+          {busy ? (signup ? 'Creating account…' : 'Signing in…') : (signup ? 'Create account' : 'Sign in')}
+        </button>
+        <div className="welcome-pending" role="status">{busy ? 'The server may take a moment to wake up.' : ''}</div>
       </form>
       <div className="welcome-links">
         <p>{signup ? 'Already have an account?' : 'New to Open Work?'}{' '}
