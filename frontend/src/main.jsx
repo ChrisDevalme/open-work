@@ -813,10 +813,6 @@ function Dashboard({ data, user, isDemo, update, page, openPage }) {
             <button onClick={() => setWeek(shift(week, -7))} aria-label="Previous week">←</button>
             <button onClick={() => setWeek(monday())}>This week</button>
             <button onClick={() => setWeek(shift(week, 7))} aria-label="Next week">→</button>
-            <select aria-label="Jump to a saved week" value="" onChange={e => setWeek(e.target.value)}>
-              <option value="" disabled>History</option>
-              {[...new Set(entries.map(entry => entry.week))].sort().reverse().map(date => <option key={date} value={date}>{date}</option>)}
-            </select>
           </div>
         </>}
       </section>}
