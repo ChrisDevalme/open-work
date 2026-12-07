@@ -20,7 +20,7 @@ npm run dev
 
 Open [the dashboard](http://localhost:5173). It opens on a sample board with browser-local edits. Use the sidebar on desktop or the bottom tabs on phones to switch between views. The Dark mode toggle under Profile → Appearance saves your preference in the current browser.
 
-- **Overview** shows each member’s task completion for the selected week, month, and quarter, along with group progress and any shared tasks. Owners and editors can add group tasks here. A shared task is done once everyone with contributor access or higher marks their part done.
+- **Overview** shows each member’s task completion for the selected week, month, and quarter, along with group progress.
 - **Weekly updates** contains goal-linked and standalone tasks, check-in notes, and weekly tracker settings and values.
 - **Quarterly updates** is where contributors, editors, and owners edit their goals for a selected calendar quarter.
 - **Year summary** shows your annual totals and expandable sections for all four calendar quarters. Each quarter includes your goals, tasks, tracker totals, and reflection, plus a separate member progress area. The reflection opens in the final week and can be edited afterward. Use Monthly activity to browse weeks and see their task completion colors.
@@ -30,8 +30,8 @@ Open [the dashboard](http://localhost:5173). It opens on a sample board with bro
 | Role | Access |
 | --- | --- |
 | Viewer | Read the board and follow progress |
-| Contributor | Read the board, edit their own goals and check-ins, and complete their part of group tasks |
-| Editor | Contributor access plus board renaming and shared task management |
+| Contributor | Read the board and edit their own goals and check-ins |
+| Editor | Contributor access plus board renaming |
 | Owner | Editor access plus creating invitation codes and deleting the board |
 
 Leaving removes your check-ins from that board. Deleting your account removes your profile and check-ins, deletes the boards you own, and removes you from other boards. Normal deletion forms show the affected data before asking you to confirm.

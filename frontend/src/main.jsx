@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { daysBetween, goalsForQuarter, localDay, quarterDates, quarterOf, shiftDay } from '../../shared/quarter.js'
-import { groupTaskProgress } from '../../shared/group-tasks.js'
 import { projectRecurringEntries } from '../../shared/recurring-tasks.js'
 import { monthNames, YearCalendar } from './year-calendar.jsx'
 import { Avatar, ProfileEditor } from './profile.jsx'
@@ -167,45 +166,7 @@ function BoardForm({ title, label, name, maxLength, initialValue, action, submit
     <Notice error={error} status={status} />
   </form>
 }
-function GroupTasks({ board, user, canManage, canContribute, mutate }) {
-  const { error, busy, run } = useAction()
-  const [editing, setEditing] = useState(null)
-  const tasks = board.groupTasks ?? []
-  if (!tasks.length) return null
-  return <section className="panel shared-tasks">
-    <h2>Group tasks</h2>
-    <p className="muted">A group task is complete when everyone who can contribute checks it off.</p>
-    <ul className="shared-task-list">{tasks.map(task => {
-      const { participants, completedBy, checked, done } = groupTaskProgress(board, task)
-      const ownDone = completedBy.has(user.id)
-      return <li key={task._id}>
-        <div className="shared-task-description">
-          <span className={done ? 'task-status done' : 'task-status open'}>{done ? 'Done' : 'Open'}</span>
-          {editing === task._id ? <form onSubmit={event => {
-            event.preventDefault()
-            const text = new FormData(event.currentTarget).get('text')
-            run(async () => { await mutate('/group-tasks/' + task._id, 'PATCH', { text }); setEditing(null) })
-          }}>
-            <input aria-label={'Group task: ' + task.text} name="text" defaultValue={task.text} maxLength="200" required />
-            <button disabled={busy}>Save task</button>
-            <button type="button" onClick={() => setEditing(null)}>Cancel</button>
-          </form> : <strong>{task.text}</strong>}
-        </div>
-        <div className="shared-task-checkins actions">
-          <span className="muted">{checked} of {participants.length} done</span>
-          {canContribute && <label className="check"><input type="checkbox" checked={ownDone} disabled={busy}
-            aria-label={'My part is done: ' + task.text} onChange={event => {
-              const done = event.target.checked
-              run(() => mutate('/group-tasks/' + task._id + '/completion', 'PUT', { done }))
-            }} /> My part is done</label>}
-          {canManage && editing !== task._id && <button onClick={() => setEditing(task._id)}>Edit task</button>}
-        </div>
-      </li>
-    })}</ul>
-    <Notice error={error} />
-  </section>
-}
-function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, choose, onOpen, remove, mutate }) {
+function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, choose, onOpen, remove, rename }) {
   const board = data?.board
   const role = board ? boardRole(board, user) : null
   const canManage = role === 'owner' || role === 'editor'
@@ -239,7 +200,7 @@ function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, 
       <div className="management-grid">
         {canManage && <>
           <BoardForm title="Board name" label="Board name" name="name" maxLength={80} initialValue={board.name} action="Save board name"
-            submit={async ({ name }) => { await mutate('', 'PATCH', { name }); return 'Board name saved.' }} />
+            submit={async ({ name }) => { await rename(name); return 'Board name saved.' }} />
         </>}
         {!isDemo && role === 'owner' && <Invite boardId={board._id} />}
         <section className="panel members-list">
@@ -745,10 +706,9 @@ function QuarterDetails({ summary: { tasks, goals, logs, trackers, review } }) {
         <p className="note reflection-note" key={field}><strong>{label}</strong><span>{review[field]}</span></p>)}</section>}
   </>
 }
-function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
+function Dashboard({ data, user, isDemo, update, page, openPage }) {
   const { board, entries } = data
   const [week, setWeek] = useState(monday)
-  const [addingGroupTask, setAddingGroupTask] = useState(false)
   const [editingQuarter, setEditingQuarter] = useState(() => quarterOf(localDay()))
   const refresh = useAction()
   const own = board.members.find(member => member.user._id === user.id)
@@ -821,7 +781,7 @@ function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
           ? 'Turn quarterly goals into specific tasks for the week. Add standalone tasks, log your progress, and note anything blocking you.'
           : quarterlyPage
             ? 'Set what you want to accomplish this quarter and mark goals complete as you reach them. Plan the steps in Weekly updates.'
-            : 'Your home base for seeing what everyone is focused on this week, checking shared tasks, and tracking progress over time.'}</p>
+            : 'Your home base for seeing what everyone is focused on this week and tracking progress over time.'}</p>
       </div>
       {quarterlyPage ? <section className="hero-week" aria-label="Quarter selection">
         <p className="week-quarter"><strong>{quarterLabel(currentQuarter)}</strong><span> · {countdown(today, currentQuarter)}</span></p>
@@ -831,7 +791,7 @@ function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
       </section> : <section className="hero-week" aria-label={weeklyPage && role === 'viewer' ? 'Current quarter' : 'Week selection'}>
         <p className="week-quarter"><strong>{quarterLabel(currentQuarter)}</strong><span> · {countdown(today, currentQuarter)}</span></p>
         {(!weeklyPage || role !== 'viewer') && <>
-          <h2>{new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+          <h2>{new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: weeklyPage ? 'numeric' : undefined, timeZone: 'UTC' })
             .formatRange(new Date(week), new Date(shift(week, 6)))}</h2>
           {quarter !== currentQuarter && <p className="muted">Selected week · {quarterLabel(quarter)}</p>}
           <div className="actions">
@@ -856,12 +816,7 @@ function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
     </section>}</> : <>
     <div className="section-title overview-heading">
       <h2>Group progress</h2>
-      <div className="actions">
-        {['owner', 'editor'].includes(role) && <button onClick={() => setAddingGroupTask(value => !value)}>
-          {addingGroupTask ? 'Close task form' : 'Add group task'}
-        </button>}
-        {!isDemo && <button disabled={refresh.busy} onClick={() => refresh.run(update)}>Refresh progress</button>}
-      </div>
+      {!isDemo && <button disabled={refresh.busy} onClick={() => refresh.run(update)}>Refresh progress</button>}
     </div>
     <Notice error={refresh.error} />
     <section className="members" id="group-progress" aria-label="Group progress">{board.members.map(member => {
@@ -900,9 +855,6 @@ function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
         </section>}
       </article>
     })}</section>
-    {addingGroupTask && <BoardForm title="Create a group task" label="Task name" name="text" maxLength={200} action="Create group task" reset
-      submit={async ({ text }) => { await mutate('/group-tasks', 'POST', { text }); setAddingGroupTask(false) }} />}
-    <GroupTasks board={board} user={user} canManage={['owner', 'editor'].includes(role)} canContribute={role !== 'viewer'} mutate={mutate} />
     {wrapUpBanner}
     <CompletionOverview entries={plannedEntries} members={board.members} week={week} />
     </>}
@@ -1053,32 +1005,15 @@ function App() {
     updateDemo({ board: { ...board, members: board.members.map(member => member.user._id === demoUser.id ?
       { ...member, quarterReviews: { ...member.quarterReviews, [quarter]: notes } } : member) }, entries })
   }
-  async function mutate(suffix, method, values) {
+  async function renameBoard(value) {
+    const name = value.trim()
+    if (!name) throw new Error('Enter a board name.')
     if (!isDemo) {
-      await api('/boards/' + active + suffix, method, values)
+      await api('/boards/' + active, 'PATCH', { name })
       await updateRemote()
       return
     }
-    const { board, entries } = local
-    const tasks = board.groupTasks ?? []
-    const name = values.name?.trim()
-    const text = values.text?.trim()
-    if (values.name !== undefined && !name) throw new Error('Enter a board name.')
-    if (values.text !== undefined && !text) throw new Error('Enter a group task.')
-    const nextBoard = suffix === '' ? { ...board, name } : {
-      ...board,
-      groupTasks: method === 'POST'
-        ? [...tasks, { _id: crypto.randomUUID(), text, completedBy: [] }]
-        : tasks.map(task => {
-          if (suffix === '/group-tasks/' + task._id) return { ...task, text }
-          if (suffix !== '/group-tasks/' + task._id + '/completion') return task
-          const done = groupTaskProgress(board, task).completedBy
-          if (values.done) done.add(demoUser.id)
-          else done.delete(demoUser.id)
-          return { ...task, completedBy: [...done] }
-        }),
-    }
-    updateDemo({ board: nextBoard, entries })
+    updateDemo({ ...local, board: { ...local.board, name } })
   }
 
   function toggleTheme() {
@@ -1116,11 +1051,11 @@ function App() {
           signOut={logout} removeAccount={removeAccount} darkMode={darkMode} toggleTheme={toggleTheme} />
           : page === '/boards' ? <BoardManagement data={data} user={profile} isDemo={isDemo}
           onSignIn={() => setMode('auth')} onNew={onNew} boards={boards} active={active}
-          choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} mutate={mutate} /> : data ?
+          choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} rename={renameBoard} /> : data ?
           page === '/year' ? <YearSummary key={data.board._id + (period ?? '')} data={data}
             user={profile} period={period} save={saveReview} /> :
           <Dashboard key={data.board._id} data={data} user={profile} isDemo={isDemo}
-            update={isDemo ? updateDemo : updateRemote} page={page} mutate={mutate} openPage={openPage} /> :
+            update={isDemo ? updateDemo : updateRemote} page={page} openPage={openPage} /> :
           !error && (loadingBoards || active ? <p role="status">Loading board…</p> : <section className="panel">
             <h1>No board selected</h1><p className="muted">Create a board or join one with an invitation code.</p>
             <a href="/boards" onClick={event => openPage(event, '/boards')}>Go to Boards</a>

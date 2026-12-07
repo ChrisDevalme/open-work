@@ -379,7 +379,6 @@ form > button, .tracker-settings > button { justify-self: start; }
 .members-list ul { list-style: none; padding: 0; margin: .55rem 0 0; }
 .members-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem 0; }
 .members-list li + li { border-top: 1px solid var(--border); }
-.shared-tasks { margin: 1rem 0; }
 @media (max-width: 600px) {
   .management-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -592,14 +591,10 @@ form > button, .tracker-settings > button { justify-self: start; }
 .header-profile:hover { background: var(--accent-wash); }
 .header-profile > span:last-child { max-width: min(14vw, 9rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-directory, .board-exit, .profile-account { margin-top: .85rem; }
-.board-directory ul, .shared-task-list { list-style: none; margin: .45rem 0 0; padding: 0; }
-.board-directory li, .shared-task-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding: .6rem 0; }
-.board-directory li + li, .shared-task-list li + li { border-top: 1px solid var(--border); }
+.board-directory ul { list-style: none; margin: .45rem 0 0; padding: 0; }
+.board-directory li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding: .6rem 0; }
+.board-directory li + li { border-top: 1px solid var(--border); }
 .board-directory li > div:first-child { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
-.shared-task-description { display: flex; align-items: center; gap: .55rem; }
-.shared-task-description form { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
-.shared-task-description input { flex: 1 1 12rem; }
-.shared-task-checkins .muted { margin: 0; }
 .profile-account, .profile-appearance { max-width: 640px; }
 .profile-appearance { margin-top: .85rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; }
 .profile-account .actions { margin-top: .65rem; }
