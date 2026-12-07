@@ -706,6 +706,12 @@ body:has(.workspace) {
   color: var(--brand-white);
 }
 .top:has(+ .workspace) .brand { font-size: 1.08rem; }
+.top:has(+ .workspace) .header-actions > button {
+  background: var(--brand-deep);
+  border-color: #78958d;
+  color: var(--brand-white);
+}
+.top:has(+ .workspace) .header-actions > button:hover { background: #264e46; }
 .top:has(+ .workspace) .header-board-picker { color: var(--brand-mist); }
 .top:has(+ .workspace) .header-profile:hover { background: #ffffff17; }
 
