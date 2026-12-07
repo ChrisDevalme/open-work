@@ -22,21 +22,19 @@ Open [the dashboard](http://localhost:5173). It opens on a sample board with bro
 
 - **Overview** shows each member’s task completion for the selected week, month, and quarter, along with group progress.
 - **Weekly updates** contains goal-linked and standalone tasks, check-in notes, and weekly tracker settings and values.
-- **Quarterly updates** is where contributors, editors, and owners edit their goals for a selected calendar quarter.
+- **Quarterly updates** is where contributors and owners edit their goals for a selected calendar quarter.
 - **Year summary** shows your annual totals and expandable sections for all four calendar quarters. Each quarter includes your goals, tasks, tracker totals, and reflection, plus a separate member progress area. The reflection opens in the final week and can be edited afterward. Use Monthly activity to browse weeks and see their task completion colors.
 - **Profile** is where you edit your display name, short bio, and photo, sign out, or delete your account. Your profile details are visible to members of boards you share.
-- **Boards** lists the boards you can open on Overview and lets you create, join, or leave one. Owners can delete their board. Owners can generate separate single-use codes that expire after seven days. When creating a code, choose the access level it grants.
+- **Boards** lists the boards you can open on Overview and lets you create, join, or leave one. Owners can delete their board. Owners can generate single-use contributor codes that expire after seven days. Existing board members and unexpired invitations use contributor access unless the member owns the board.
 
 | Role | Access |
 | --- | --- |
-| Viewer | Read the board and follow progress |
 | Contributor | Read the board and edit their own goals and check-ins |
-| Editor | Contributor access plus board renaming |
-| Owner | Editor access plus creating invitation codes and deleting the board |
+| Owner | Contributor access plus renaming the board, creating invitation codes, and deleting the board |
 
 Leaving removes your check-ins from that board. Deleting your account removes your profile and check-ins, deletes the boards you own, and removes you from other boards. Normal deletion forms show the affected data before asking you to confirm.
 
-During each catch-up, review the selected week’s commitments, then use the next-week arrow to record new ones. The history menu jumps to weeks with saved entries. Turn on **Repeat weekly** for a goal-linked task to carry it into later weeks of the same quarter. Each repeat starts unchecked. Uncheck the repeat option or remove the task and save to stop future copies. In Weekly updates, use **Add metric** to set a name and target you can reuse every week. Record the selected week’s completed amounts in the check-in. New weeks start at zero. Task completion shows completed tasks divided by all saved tasks for the calendar month and quarter. Months use the week ending date and quarters use the week starting date. Existing goals from before quarterly tracking are carried into the current quarter the first time they load.
+During each catch-up, review the selected week’s commitments, then use the next-week arrow to record new ones. Turn on **Repeat weekly** for a goal-linked task to carry it into later weeks of the same quarter. Each repeat starts unchecked. Uncheck the repeat option or remove the task and save to stop future copies. In Weekly updates, use **Add metric** to set a name and target you can reuse every week. Record the selected week’s completed amounts in the check-in. New weeks start at zero. Task completion shows completed tasks divided by all saved tasks for the calendar month and quarter. Months use the week ending date and quarters use the week starting date. Existing goals from before quarterly tracking are carried into the current quarter the first time they load.
 
 ## Architecture
 

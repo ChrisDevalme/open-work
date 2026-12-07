@@ -476,7 +476,8 @@ body:has(.welcome) {
 .hero-week .actions { justify-content: flex-end; gap: .35rem; }
 .hero-week .actions > :is(button, select) { padding: .35rem .58rem; }
 .hero-week > .muted { margin: 0; }
-.overview-heading { margin-top: 1rem; }
+.overview-heading { align-items: start; flex-wrap: wrap; margin-top: 1rem; }
+.overview-heading > div { flex: 1 1 22rem; }
 @media (max-width: 600px) {
   .board-hero { align-items: start; }
   .hero-week { justify-items: start; text-align: start; }

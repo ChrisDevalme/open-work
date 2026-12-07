@@ -9,8 +9,6 @@ const trackerFields = {
 }
 const tracker = new Schema(trackerFields, { _id: false })
 const trackerProgress = new Schema({ ...trackerFields, value: Number }, { _id: false })
-export const boardRoles = ['viewer', 'contributor', 'editor']
-const role = { type: String, enum: boardRoles, default: 'contributor' }
 const goalItem = new Schema({ id: String, text: String, done: { type: Boolean, default: false } }, { _id: false })
 const quarterReview = new Schema({
   accomplishments: String,
@@ -20,7 +18,6 @@ const quarterReview = new Schema({
 const member = new Schema({
   quarterGoals: { type: Map, of: [goalItem] },
   quarterReviews: { type: Map, of: quarterReview },
-  role,
   leftAt: Date,
   membershipId: String,
   user: { type: id, ref: 'User', required: true },
@@ -31,7 +28,6 @@ const member = new Schema({
   trackers: { type: [tracker], default: undefined },
 }, { _id: false })
 const invite = new Schema({
-  role,
   digest: { type: String, required: true },
   expires: { type: Date, required: true },
 }, { _id: false })

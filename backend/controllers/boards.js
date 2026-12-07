@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { isValidObjectId } from 'mongoose'
 import { localDay, quarterDates, quarterOf } from '../../shared/quarter.js'
 import { activeMembership, activeRecord, deleteOwnedBoard, leaveBoard, membershipIdentity } from '../models/lifecycle.js'
-import { Board, Entry, User, boardRoles } from '../models/index.js'
+import { Board, Entry, User } from '../models/index.js'
 
 const digest = code => createHash('sha256').update(code).digest('hex')
 const clean = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : null
@@ -22,23 +22,17 @@ export async function requireBoard(req, res, next) {
   if (!req.board) return missing(res)
   const member = req.board.members.find(item => String(item.user) === req.user)
   req.boardMember = member
-  req.boardRole = String(req.board.owner) === req.user ? 'owner' : member.role ?? 'contributor'
+  req.boardRole = String(req.board.owner) === req.user ? 'owner' : 'contributor'
   next()
 }
 
-export function requireContributor(req, res, next) {
-  if (req.boardRole === 'viewer') {
-    return res.status(403).json({ error: 'Viewers can only read this board.' })
+export function requireOwner(req, res, next) {
+  if (req.boardRole !== 'owner') {
+    return res.status(403).json({ error: 'Only the board owner can manage this board.' })
   }
   next()
 }
 
-export function requireEditor(req, res, next) {
-  if (!['owner', 'editor'].includes(req.boardRole)) {
-    return res.status(403).json({ error: 'Only board owners and editors can manage the board and group tasks.' })
-  }
-  next()
-}
 export async function list(req, res) {
   res.json(await Board.find({ ...activeRecord, members: { $elemMatch: { user: req.user, ...activeMembership } } }).select('name owner').sort({ createdAt: 1 }))
 }
@@ -55,22 +49,19 @@ export async function create(req, res) {
 export async function detail(req, res) {
   await req.board.populate({ path: 'members.user', select: 'name avatar bio', match: activeRecord })
   const board = req.board.toJSON()
-  board.members = board.members.filter(member => !member.leftAt && member.user)
+  board.members = board.members.filter(member => !member.leftAt && member.user).map(member => ({
+    ...member, role: String(member.user._id) === String(board.owner) ? 'owner' : 'contributor',
+  }))
   const memberships = board.members.map(member => ({ user: member.user._id, ...membershipIdentity(member) }))
   const entries = memberships.length ? await Entry.find({ board: board._id, $or: memberships }).sort({ week: -1 }) : []
   res.json({ board, entries })
 }
 export async function invite(req, res) {
-  if (req.boardRole !== 'owner') {
-    return res.status(403).json({ error: 'Only the board owner can create invitations.' })
-  }
-  const { role = 'contributor' } = req.body
-  if (!boardRoles.includes(role)) return res.status(400).json({ error: 'Choose a valid access level.' })
   const code = randomBytes(24).toString('base64url')
   const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
   await Board.updateOne({ _id: req.board.id }, { $pull: { invites: { expires: { $lte: new Date() } } } })
-  await Board.updateOne({ _id: req.board.id }, { $push: { invites: { digest: digest(code), expires, role } } })
-  res.status(201).json({ code, expires, role })
+  await Board.updateOne({ _id: req.board.id }, { $push: { invites: { digest: digest(code), expires } } })
+  res.status(201).json({ code, expires, role: 'contributor' })
 }
 export async function join(req, res) {
   const code = clean(req.body.code, 32)
@@ -83,11 +74,10 @@ export async function join(req, res) {
   const source = await Board.findOne(filter, { invites: { $elemMatch: validInvite } })
     .schemaLevelProjections(false)
   if (source?.invites.length) {
-    const role = source.invites[0].role ?? 'contributor'
     const board = await Board.findOneAndUpdate({
       ...filter, _id: source.id, invites: { $elemMatch: { ...validInvite, expires: { $gt: new Date() } } },
     }, {
-      $push: { members: { user: req.user, role, membershipId: randomUUID() } },
+      $push: { members: { user: req.user, membershipId: randomUUID() } },
       $pull: { invites: { digest: hash } },
     }, { returnDocument: 'after' }).select('name owner')
     if (board) {

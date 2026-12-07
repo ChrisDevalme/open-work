@@ -151,15 +151,9 @@ function NewPassword({ onBack, onSuccess }) {
     <div className="actions"><button onClick={onBack}>Back to sign in</button></div>
   </section></main>
 }
-const roleLabels = { owner: 'Owner', editor: 'Editor', contributor: 'Contributor', viewer: 'Viewer' }
-const roleDescriptions = {
-  editor: 'Update their own work, rename the board, and manage group tasks.',
-  contributor: 'Update their own goals and check-ins, and check off group tasks.',
-  viewer: 'Read the board and group progress.',
-}
+const roleLabels = { owner: 'Owner', contributor: 'Contributor' }
 function boardRole(board, user) {
-  if (board.owner === user.id) return 'owner'
-  return board.members.find(member => member.user._id === user.id)?.role ?? 'contributor'
+  return board.owner === user.id ? 'owner' : 'contributor'
 }
 function BoardForm({ title, label, name, maxLength, initialValue, action, submit, reset = false }) {
   const { error, busy, run } = useAction()
@@ -184,7 +178,7 @@ function BoardForm({ title, label, name, maxLength, initialValue, action, submit
 function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, choose, onOpen, remove, rename }) {
   const board = data?.board
   const role = board ? boardRole(board, user) : null
-  const canManage = role === 'owner' || role === 'editor'
+  const canManage = role === 'owner'
   const removal = useAction()
   return <>
     <section className="hero"><div>
@@ -489,21 +483,15 @@ function CheckInEditor({ entry, member, quarter, trackers, save }) {
 function Invite({ boardId }) {
   const { error, busy, run } = useAction()
   const [invitation, setInvitation] = useState(null)
-  const [role, setRole] = useState('contributor')
   return <form className="panel" onSubmit={event => {
     event.preventDefault()
     setInvitation(null)
-    run(async () => setInvitation(await api('/boards/' + boardId + '/invites', 'POST', { role })))
+    run(async () => setInvitation(await api('/boards/' + boardId + '/invites', 'POST')))
   }}>
     <h2>Invite someone</h2>
-    <label>Access level<select value={role} onChange={event => setRole(event.target.value)}>
-      <option value="viewer">Viewer</option>
-      <option value="contributor">Contributor</option>
-      <option value="editor">Editor</option>
-    </select></label>
-    <p className="muted">{roleDescriptions[role]}</p>
+    <p className="muted">Invitees join as contributors and can update their own goals and check-ins.</p>
     <button className="primary" disabled={busy}>Generate invite</button>
-    {invitation && <label>{roleLabels[invitation.role]} code · single use · expires in 7 days
+    {invitation && <label>Contributor code · single use · expires in 7 days
       <input value={invitation.code} readOnly onFocus={event => event.target.select()} />
     </label>}
     <Notice error={error} />
@@ -604,7 +592,7 @@ function SummaryTotals({ summary: { tasks, goals, logs }, label }) {
     <div><strong>{logs.length}</strong> Check-ins saved</div>
   </section>
 }
-function QuarterSection({ quarter, personal, peers, today, role, expand, save }) {
+function QuarterSection({ quarter, personal, peers, today, expand, save }) {
   const [expanded, setExpanded] = useState(expand)
   const dates = quarterDates(quarter)
   const ready = today >= dates.finalWeek
@@ -631,11 +619,11 @@ function QuarterSection({ quarter, personal, peers, today, role, expand, save })
         <h3>Your progress</h3>
         <QuarterDetails summary={personal} />
       </section>
-      {role !== 'viewer' && <div className="editors">
+      <div className="editors">
         {ready ? <ReviewEditor notes={personal.review} save={notes => save(quarter, notes)} />
           : <section className="panel"><h2>Quarter reflection</h2><p className="muted">Opens during the final week, starting {format(dates.finalWeek)}.</p></section>}
         <section className="panel reflection-prompts"><h2>Questions to consider</h2><ul>{questions.map(question => <li key={question}>{question}</li>)}</ul></section>
-      </div>}
+      </div>
       {peers.length > 0 && <section className="quarter-peers" aria-label={quarterLabel(quarter) + ' member progress'}>
         <div className="section-title"><h3>Member progress</h3></div>
         <div className="members">{peers.map(summary => <article className="panel quarter-member" key={summary.member.user._id}>
@@ -656,7 +644,6 @@ function YearSummary({ data, user, period, save }) {
   const [year, setYear] = useState(initialQuarter.slice(0, 4))
   const [month, setMonth] = useState(() => initialQuarter === current
     ? today.slice(5, 7) : quarterDates(initialQuarter).end.slice(5, 7))
-  const role = boardRole(board, user)
   const own = board.members.find(member => member.user._id === user.id)
   const personalEntries = entries.filter(entry => entry.user === user.id)
   const years = new Set([currentYear, year])
@@ -688,7 +675,7 @@ function YearSummary({ data, user, period, save }) {
         const summaryFor = member => summarizePeriod(member, logs.filter(entry => entry.user === member.user._id), [quarter])
         return <QuarterSection key={quarter} quarter={quarter} personal={summaryFor(own)} today={today}
           peers={board.members.filter(member => member.user._id !== user.id).map(summaryFor)}
-          expand={quarter === period} role={role} save={save} />
+          expand={quarter === period} save={save} />
       })}</div>
     </section>
     <section className="panel year-section" aria-labelledby="month-activity">
@@ -800,33 +787,32 @@ function Dashboard({ data, user, isDemo, update, page, openPage }) {
       </div>
       {quarterlyPage ? <section className="hero-week" aria-label="Quarter selection">
         <p className="week-quarter"><strong>{quarterLabel(currentQuarter)}</strong><span> · {countdown(today, currentQuarter)}</span></p>
-        {role !== 'viewer' && <label>Quarter<select value={editingQuarter} onChange={event => setEditingQuarter(event.target.value)}>
+        <label>Quarter<select value={editingQuarter} onChange={event => setEditingQuarter(event.target.value)}>
           {[...quarterOptions].sort().reverse().map(key => <option key={key} value={key}>{quarterLabel(key)}</option>)}
-        </select></label>}
-      </section> : <section className="hero-week" aria-label={weeklyPage && role === 'viewer' ? 'Current quarter' : 'Week selection'}>
+        </select></label>
+      </section> : <section className="hero-week" aria-label="Week selection">
         <p className="week-quarter"><strong>{quarterLabel(currentQuarter)}</strong><span> · {countdown(today, currentQuarter)}</span></p>
-        {(!weeklyPage || role !== 'viewer') && <>
-          <h2>{new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: weeklyPage ? 'numeric' : undefined, timeZone: 'UTC' })
-            .formatRange(new Date(week), new Date(shift(week, 6)))}</h2>
-          {quarter !== currentQuarter && <p className="muted">Selected week · {quarterLabel(quarter)}</p>}
-          <div className="actions">
-            <button onClick={() => setWeek(shift(week, -7))} aria-label="Previous week">←</button>
-            <button onClick={() => setWeek(monday())}>This week</button>
-            <button onClick={() => setWeek(shift(week, 7))} aria-label="Next week">→</button>
-          </div>
-        </>}
+        <h2>{new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: weeklyPage ? 'numeric' : undefined, timeZone: 'UTC' })
+          .formatRange(new Date(week), new Date(shift(week, 6)))}</h2>
+        {quarter !== currentQuarter && <p className="muted">Selected week · {quarterLabel(quarter)}</p>}
+        <div className="actions">
+          <button onClick={() => setWeek(shift(week, -7))} aria-label="Previous week">←</button>
+          <button onClick={() => setWeek(monday())}>This week</button>
+          <button onClick={() => setWeek(shift(week, 7))} aria-label="Next week">→</button>
+        </div>
       </section>}
     </section>
-    {updatePage ? <>{weeklyPage && wrapUpBanner}{role === 'viewer' ? <section className="panel">
-      <h2>View-only access</h2><p className="muted">You can follow the board’s progress from Overview.</p>
-    </section> : quarterlyPage ? <section className="quarterly-editor" aria-label="Quarterly updates">
+    {updatePage ? <>{weeklyPage && wrapUpBanner}{quarterlyPage ? <section className="quarterly-editor" aria-label="Quarterly updates">
       <GoalEditor key={editingQuarter} member={own} quarter={editingQuarter} save={saveGoal} />
     </section> : <section className="panel weekly-surface" aria-label="Weekly updates">
       <CheckInEditor key={week} entry={mine} member={own} quarter={quarter} trackers={trackers} save={saveEntry} />
       <TrackerEditor member={own} save={saveTrackerSettings} />
     </section>}</> : <>
     <div className="section-title overview-heading">
-      <h2>Group progress</h2>
+      <div>
+        <h2>Group progress</h2>
+        <p className="muted">See what each person is working on for the selected week, how their tasks connect to quarterly goals, and what’s in their way.</p>
+      </div>
       {!isDemo && <button disabled={refresh.busy} onClick={() => refresh.run(update)}>Refresh progress</button>}
     </div>
     <Notice error={refresh.error} />
