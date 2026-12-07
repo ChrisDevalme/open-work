@@ -295,6 +295,35 @@ form > button, .tracker-settings > button { justify-self: start; }
 .task-goal { grid-column: 1 / -1; }
 .board-controls, .board-controls form { display: flex; align-items: end; gap: .5rem; flex-wrap: wrap; }
 .board-controls { gap: 1rem; margin-bottom: 1rem; }
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 960px;
+  margin: clamp(1rem, 7vh, 5rem) auto;
+  padding-inline: 1rem;
+}
+.welcome .panel { padding: clamp(1.25rem, 4vw, 2.5rem); }
+.welcome-intro {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: .85rem;
+  background: var(--accent-panel);
+  border-color: var(--accent-border);
+  color: var(--accent-panel-ink);
+}
+.welcome-intro h1 { max-width: 12ch; }
+.welcome-intro p { max-width: 39ch; }
+.welcome-form h2 { font-size: 1.65rem; margin-bottom: 1rem; }
+.welcome-form .actions { margin-top: .9rem; }
+
+@media (max-width: 680px) {
+  .welcome { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
+  .welcome-intro img { width: 48px; height: 48px; }
+  .welcome-intro h1 { max-width: none; }
+}
+
 .narrow { max-width: 460px; margin: 2rem auto; }
 .narrow h1 { font-size: 2rem; margin-bottom: 1rem; }
 .narrow .actions { margin-top: .9rem; }

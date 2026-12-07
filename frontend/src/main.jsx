@@ -64,26 +64,33 @@ function Auth({ onLogin, onBack, passwordChanged }) {
   const [forgot, setForgot] = useState(false)
   const { error, busy, run } = useAction()
   if (forgot) return <PasswordResetRequest onBack={() => setForgot(false)} />
-  return <main className="narrow"><section className="panel">
-    <h1>{signup ? 'Create an account' : 'Sign in'}</h1>
-    {passwordChanged && !signup && <p role="status">Password updated. Sign in with your new password.</p>}
-    <form onSubmit={event => {
-      event.preventDefault()
-      const values = Object.fromEntries(new FormData(event.currentTarget))
-      run(async () => onLogin(await api(signup ? '/register' : '/login', 'POST', values)))
-    }}>
-      {signup && <label>Name<input name="name" maxLength="80" autoComplete="name" required /></label>}
-      <label>Email<input name="email" type="email" maxLength="254" autoComplete="email" required /></label>
-      <label>Password<input name="password" type="password" minLength={signup ? 6 : undefined} maxLength="128" autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
-      <Notice error={error} />
-      <button className="primary" disabled={busy}>{signup ? 'Create account' : 'Sign in'}</button>
-    </form>
-    <div className="actions">
-      <button onClick={() => setSignup(!signup)}>{signup ? 'Use an existing account' : 'Create an account'}</button>
-      {!signup && <button onClick={() => setForgot(true)}>Forgot password?</button>}
-      <button onClick={onBack}>View demo</button>
-    </div>
-  </section></main>
+  return <main className="welcome">
+    <section className="panel welcome-intro" aria-labelledby="welcome-title">
+      <img src="/open-work.png" alt="" width="64" height="64" />
+      <h1 id="welcome-title">Welcome to Open Work</h1>
+      <p>Open Work helps you and your group stay accountable and grow together. Set quarterly goals, turn them into weekly tasks, and check in on a private board to share progress and see where someone could use support.</p>
+    </section>
+    <section className="panel welcome-form" aria-labelledby="welcome-form-title">
+      <h2 id="welcome-form-title">{signup ? 'Create an account' : 'Sign in'}</h2>
+      {passwordChanged && !signup && <p role="status">Password updated. Sign in with your new password.</p>}
+      <form onSubmit={event => {
+        event.preventDefault()
+        const values = Object.fromEntries(new FormData(event.currentTarget))
+        run(async () => onLogin(await api(signup ? '/register' : '/login', 'POST', values)))
+      }}>
+        {signup && <label>Name<input name="name" maxLength="80" autoComplete="name" required /></label>}
+        <label>Email<input name="email" type="email" maxLength="254" autoComplete="email" required /></label>
+        <label>Password<input name="password" type="password" minLength={signup ? 6 : undefined} maxLength="128" autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
+        <Notice error={error} />
+        <button className="primary" disabled={busy}>{signup ? 'Create account' : 'Sign in'}</button>
+      </form>
+      <div className="actions">
+        <button onClick={() => setSignup(!signup)}>{signup ? 'Use an existing account' : 'Create an account'}</button>
+        {!signup && <button onClick={() => setForgot(true)}>Forgot password?</button>}
+        <button onClick={onBack}>View demo</button>
+      </div>
+    </section>
+  </main>
 }
 function PasswordResetRequest({ onBack }) {
   const { error, busy, run } = useAction()
@@ -910,7 +917,7 @@ const currentPage = () => {
 
 function App() {
   const [user, setUser] = useState(null)
-  const [mode, setMode] = useState('demo')
+  const [mode, setMode] = useState('auth')
   const [passwordChanged, setPasswordChanged] = useState(false)
   const [darkMode, setDarkMode] = useState(() => document.documentElement.dataset.theme === 'dark')
   const userId = user?.id
@@ -977,7 +984,7 @@ function App() {
     return () => { stale = true }
   }, [userId, active])
 
-  function clearAccount(nextMode = 'demo') {
+  function clearAccount(nextMode = 'auth') {
     setUser(null); setBoards([]); setActive(''); setRemote(null); setMode(nextMode); setError('')
   }
   async function logout() {
