@@ -1033,10 +1033,17 @@ function App() {
       <img className="brand-mark" src="/open-work.png" alt="" width="32" height="32" />Open Work</a>
       <div className="actions header-actions">
         {page !== '/reset-password' && (user ? <div className="actions account-actions">
-          {page !== '/profile' && boards.length > 0 && <label className="header-board-picker">Board
-            <select aria-label="Current board" value={active} onChange={event => choose(event.target.value)}>
-              {boards.map(board => <option key={board._id} value={board._id}>{board.name}</option>)}
-            </select>
+          {page !== '/profile' && boards.length > 0 && <label className="header-board-picker">
+            <span className="header-board-label">Board</span>
+            <span className="header-board-control">
+              <select aria-label="Current board" value={active} onChange={event => choose(event.target.value)}>
+                {boards.map(board => <option key={board._id} value={board._id}>{board.name}</option>)}
+              </select>
+              <svg className="header-board-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </span>
           </label>}
           <a className="header-profile" href="/profile" aria-label={user.name + ' profile'}
             onClick={event => openPage(event, '/profile')}><Avatar person={user} /><span>{user.name}</span></a>
