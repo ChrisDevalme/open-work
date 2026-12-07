@@ -18,6 +18,9 @@ const quarterReview = new Schema({
 const member = new Schema({
   quarterGoals: { type: Map, of: [goalItem] },
   quarterReviews: { type: Map, of: quarterReview },
+  wrapUps: { type: Map, of: new Schema({
+    text: String, generatedAt: Date, claim: String, claimedAt: Date,
+  }, { _id: false }) },
   leftAt: Date,
   membershipId: String,
   user: { type: id, ref: 'User', required: true },

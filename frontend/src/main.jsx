@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { daysBetween, goalsForQuarter, localDay, quarterDates, quarterOf, shiftDay } from '../../shared/quarter.js'
+import { wrapUpIsOpen, wrapUpPeriod } from '../../shared/wrap-ups.js'
 import { projectRecurringEntries } from '../../shared/recurring-tasks.js'
 import { monthNames, YearCalendar } from './year-calendar.jsx'
 import { Avatar, ProfileEditor } from './profile.jsx'
@@ -597,7 +598,38 @@ function SummaryTotals({ summary: { tasks, goals, logs }, label }) {
     <div><strong>{logs.length}</strong> Check-ins saved</div>
   </section>
 }
-function QuarterSection({ quarter, personal, peers, today, expand, save }) {
+function AIWrapUp({ period, recap, enabled, isDemo, generate }) {
+  const { error, busy, run } = useAction()
+  const dates = wrapUpPeriod(period)
+  const annual = dates.annual
+  const open = wrapUpIsOpen(dates, new Date().toISOString().slice(0, 10))
+  const label = annual ? 'year' : 'quarter'
+  const headingId = 'ai-wrap-up-' + period
+
+  return <section className="panel ai-wrap-up" aria-labelledby={headingId}>
+    <h3 id={headingId}>{annual ? 'End-of-year wrap-up' : 'AI quarter wrap-up'}</h3>
+    {recap ? <>
+      <p className="muted">Generated {format(recap.generatedAt)} · Only visible to you</p>
+      <p className="ai-wrap-up-result">{recap.text}</p>
+    </> : <>
+      <p className="muted">{annual
+        ? 'Look back across all four quarters. You can generate one year recap in December.'
+        : 'Get a personal recap of your wins, open work, and what to try next.'}</p>
+      {!open ? <p className="muted">{annual ? 'Generation is available in December of the selected year (UTC).'
+        : 'Generation opens in the final week, starting ' + format(dates.opens) + '.'}</p>
+        : isDemo || !enabled ? <p className="muted">{isDemo ? 'Sign in to generate a recap on your board.' : 'AI generation is not configured yet.'}</p>
+        : <>
+          <p className="muted">Generating sends excerpts from your goals, check-ins, and reflections to Cloudflare Workers AI. Only you can see the saved recap.</p>
+          <button className="primary" disabled={busy} onClick={() => run(() => generate(period))}>
+            {busy ? 'Generating recap…' : 'Generate ' + label + ' recap'}
+          </button>
+          <Notice error={error} status={busy ? 'Writing your recap…' : ''} />
+        </>}
+    </>}
+  </section>
+}
+
+function QuarterSection({ quarter, personal, peers, today, expand, save, recap, enabled, isDemo, generate }) {
   const [expanded, setExpanded] = useState(expand)
   const dates = quarterDates(quarter)
   const ready = today >= dates.finalWeek
@@ -629,6 +661,7 @@ function QuarterSection({ quarter, personal, peers, today, expand, save }) {
           : <section className="panel"><h2>Quarter reflection</h2><p className="muted">Opens during the final week, starting {format(dates.finalWeek)}.</p></section>}
         <section className="panel reflection-prompts"><h2>Questions to consider</h2><ul>{questions.map(question => <li key={question}>{question}</li>)}</ul></section>
       </div>
+      <AIWrapUp period={quarter} recap={recap} enabled={enabled} isDemo={isDemo} generate={generate} />
       {peers.length > 0 && <section className="quarter-peers" aria-label={quarterLabel(quarter) + ' member progress'}>
         <div className="section-title"><h3>Member progress</h3></div>
         <div className="members">{peers.map(summary => <article className="panel quarter-member" key={summary.member.user._id}>
@@ -639,7 +672,7 @@ function QuarterSection({ quarter, personal, peers, today, expand, save }) {
     </div>}
   </details>
 }
-function YearSummary({ data, user, period, save }) {
+function YearSummary({ data, user, period, save, isDemo, generate }) {
   const { board } = data
   const entries = projectRecurringEntries(board.members, data.entries, monday())
   const today = localDay()
@@ -673,6 +706,7 @@ function YearSummary({ data, user, period, save }) {
       </select></label>
     </section>
     <SummaryTotals summary={annual} label="Your year totals" />
+    <AIWrapUp key={year} period={year} recap={data.wrapUps?.[year]} enabled={data.wrapUpsEnabled} isDemo={isDemo} generate={generate} />
     <section className="year-section" aria-labelledby="quarter-breakdown">
       <h2 id="quarter-breakdown">Quarter breakdown</h2>
       <div className="year-quarters">{quarters.map(quarter => {
@@ -680,7 +714,8 @@ function YearSummary({ data, user, period, save }) {
         const summaryFor = member => summarizePeriod(member, logs.filter(entry => entry.user === member.user._id), [quarter])
         return <QuarterSection key={quarter} quarter={quarter} personal={summaryFor(own)} today={today}
           peers={board.members.filter(member => member.user._id !== user.id).map(summaryFor)}
-          expand={quarter === period} save={save} />
+          expand={quarter === period} save={save} recap={data.wrapUps?.[quarter]}
+          enabled={data.wrapUpsEnabled} isDemo={isDemo} generate={generate} />
       })}</div>
     </section>
     <section className="panel year-section" aria-labelledby="month-activity">
@@ -1007,6 +1042,11 @@ function App() {
     updateDemo({ board: { ...board, members: board.members.map(member => member.user._id === demoUser.id ?
       { ...member, quarterReviews: { ...member.quarterReviews, [quarter]: notes } } : member) }, entries })
   }
+  async function generateRecap(period) {
+    const recap = await api('/boards/' + active + '/wrap-ups/' + period, 'POST')
+    setRemote(current => current?.board._id === active
+      ? { ...current, wrapUps: { ...current.wrapUps, [period]: recap } } : current)
+  }
   async function renameBoard(value) {
     const name = value.trim()
     if (!name) throw new Error('Enter a board name.')
@@ -1080,7 +1120,7 @@ function App() {
           onSignIn={() => setMode('auth')} onNew={onNew} boards={boards} active={active}
           choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} rename={renameBoard} /> : data ?
           page === '/year' ? <YearSummary key={data.board._id + (period ?? '')} data={data}
-            user={profile} period={period} save={saveReview} /> :
+            user={profile} period={period} save={saveReview} isDemo={isDemo} generate={generateRecap} /> :
           <Dashboard key={data.board._id} data={data} user={profile} isDemo={isDemo}
             update={isDemo ? updateDemo : updateRemote} page={page} openPage={openPage} /> :
           !error && (loadingBoards || active ? <p role="status">Loading board…</p> : <section className="panel">

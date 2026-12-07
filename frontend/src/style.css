@@ -867,3 +867,7 @@ body:has(.workspace) {
   .workspace .hero { gap: .9rem; }
   .workspace .hero-week { width: 100%; }
 }
+
+.ai-wrap-up { margin-top: .85rem; border-inline-start: .23rem solid #c59b52; }
+.ai-wrap-up button { margin-top: .8rem; }
+.ai-wrap-up-result { margin-top: .8rem; white-space: pre-wrap; }

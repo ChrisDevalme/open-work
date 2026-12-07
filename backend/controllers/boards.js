@@ -3,6 +3,7 @@ import { isValidObjectId } from 'mongoose'
 import { localDay, quarterDates, quarterOf } from '../../shared/quarter.js'
 import { activeMembership, activeRecord, deleteOwnedBoard, leaveBoard, membershipIdentity } from '../models/lifecycle.js'
 import { Board, Entry, User } from '../models/index.js'
+import { wrapUpsEnabled } from './wrap-ups.js'
 
 const digest = code => createHash('sha256').update(code).digest('hex')
 const clean = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : null
@@ -49,12 +50,15 @@ export async function create(req, res) {
 export async function detail(req, res) {
   await req.board.populate({ path: 'members.user', select: 'name avatar bio', match: activeRecord })
   const board = req.board.toJSON()
-  board.members = board.members.filter(member => !member.leftAt && member.user).map(member => ({
+  const ownWrapUps = board.members.find(member => String(member.user?._id) === req.user)?.wrapUps
+  const wrapUps = Object.fromEntries(Object.entries(ownWrapUps ?? {}).flatMap(([key, recap]) =>
+    recap.text ? [[key, { text: recap.text, generatedAt: recap.generatedAt }]] : []))
+  board.members = board.members.filter(member => !member.leftAt && member.user).map(({ wrapUps, ...member }) => ({
     ...member, role: String(member.user._id) === String(board.owner) ? 'owner' : 'contributor',
   }))
   const memberships = board.members.map(member => ({ user: member.user._id, ...membershipIdentity(member) }))
   const entries = memberships.length ? await Entry.find({ board: board._id, $or: memberships }).sort({ week: -1 }) : []
-  res.json({ board, entries })
+  res.json({ board, entries, wrapUps, wrapUpsEnabled: wrapUpsEnabled() })
 }
 export async function invite(req, res) {
   const code = randomBytes(24).toString('base64url')

@@ -68,3 +68,9 @@ Users can request a reset from the sign-in screen. Links expire after 30 minutes
 ### Vercel frontend
 
 `vercel.json` builds the Vite app into `frontend/dist` and proxies `/api/*` to the existing Render service. Render supplies the server environment variables and connects to MongoDB Atlas. The browser keeps calling `/api` on the Vercel origin, so its session cookie applies to the Vercel site. The welcome page and browser-only demo load independently of Render. Sign-in and other API requests can still wait for Render to wake after inactivity.
+
+### AI wrap-ups
+
+Year Summary offers a private AI recap in each quarter drawer from the final week onward. End-of-year recaps can be generated once per member and board for the selected year, during December (UTC). Saved recaps remain readable afterward. Generation uses excerpts from the signed-in member’s own saved data and requires an explicit click.
+
+To enable generation, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` on Render, which serves the API. Create a scoped Workers AI token and keep the Cloudflare Workers project on the Free plan to stop generation at the free quota. The Vercel frontend needs no AI credentials.
