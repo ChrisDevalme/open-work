@@ -462,9 +462,6 @@ form > button, .tracker-settings > button { justify-self: start; }
   .top:has(.account-actions select) .header-actions { flex: 1 1 auto; }
 }
 
-@media (max-width: 420px) {
-  .theme-toggle-label { display: none; }
-}
 
 .repeat-task { grid-column: 1 / -1; padding: .05rem 0 .15rem; color: var(--muted); font-size: .78rem; }
 .task-repeats { display: block; color: var(--muted); font-size: .72rem; }
@@ -538,7 +535,8 @@ form > button, .tracker-settings > button { justify-self: start; }
 .shared-task-description form { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .shared-task-description input { flex: 1 1 12rem; }
 .shared-task-checkins .muted { margin: 0; }
-.profile-account { max-width: 640px; }
+.profile-account, .profile-appearance { max-width: 640px; }
+.profile-appearance { margin-top: .85rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; }
 .profile-account .actions { margin-top: .65rem; }
 .danger-button { border-color: var(--danger-border); color: var(--danger-ink); }
 .danger-button:hover { background: var(--danger-panel); border-color: var(--danger-rule); }

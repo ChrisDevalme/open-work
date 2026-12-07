@@ -32,7 +32,7 @@ async function preparePhoto(file) {
   }
 }
 
-export function ProfileEditor({ user, save, isDemo, signOut, removeAccount }) {
+export function ProfileEditor({ user, save, isDemo, signOut, removeAccount, darkMode, toggleTheme }) {
   const [avatar, setAvatar] = useState(user.avatar ?? '')
   const [accountError, setAccountError] = useState('')
   const [accountBusy, setAccountBusy] = useState(false)
@@ -114,6 +114,12 @@ export function ProfileEditor({ user, save, isDemo, signOut, removeAccount }) {
         {status && <p role="status">{status}</p>}
       </div>
     </form>
+    <section className="panel profile-appearance">
+      <h2>Appearance</h2>
+      <button type="button" className="theme-toggle" aria-pressed={darkMode} onClick={toggleTheme}>
+        <span aria-hidden="true">{darkMode ? '☀' : '☾'}</span> Dark mode
+      </button>
+    </section>
     {!isDemo && <section className="panel profile-account">
       <h2>Account</h2>
       <div className="actions">

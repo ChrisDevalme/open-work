@@ -1094,9 +1094,6 @@ function App() {
     <header className="top"><a href="/" onClick={event => openPage(event, '/')} className="brand">
       <img className="brand-mark" src="/open-work.png" alt="" width="32" height="32" />Open Work</a>
       <div className="actions header-actions">
-        <button type="button" className="theme-toggle" aria-label="Dark mode" aria-pressed={darkMode} onClick={toggleTheme}>
-          <span aria-hidden="true">{darkMode ? '☀' : '☾'}</span><span className="theme-toggle-label">Dark mode</span>
-        </button>
         {page !== '/reset-password' && (user ? <div className="actions account-actions">
           {page !== '/profile' && boards.length > 0 && <label className="header-board-picker">Board
             <select aria-label="Current board" value={active} onChange={event => choose(event.target.value)}>
@@ -1118,7 +1115,8 @@ function App() {
       </nav>
       <main>
         <Notice error={error} />
-        {page === '/profile' ? <ProfileEditor key={profile.id} user={profile} save={saveProfile} isDemo={isDemo} signOut={logout} removeAccount={removeAccount} />
+        {page === '/profile' ? <ProfileEditor key={profile.id} user={profile} save={saveProfile} isDemo={isDemo}
+          signOut={logout} removeAccount={removeAccount} darkMode={darkMode} toggleTheme={toggleTheme} />
           : page === '/boards' ? <BoardManagement data={data} user={profile} isDemo={isDemo}
           onSignIn={() => setMode('auth')} onNew={onNew} boards={boards} active={active}
           choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} mutate={mutate} /> : data ?
