@@ -32,8 +32,10 @@ async function preparePhoto(file) {
   }
 }
 
-export function ProfileEditor({ user, save, isDemo }) {
+export function ProfileEditor({ user, save, isDemo, signOut, removeAccount }) {
   const [avatar, setAvatar] = useState(user.avatar ?? '')
+  const [accountError, setAccountError] = useState('')
+  const [accountBusy, setAccountBusy] = useState(false)
   const [processing, setProcessing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -75,6 +77,12 @@ export function ProfileEditor({ user, save, isDemo }) {
     }
   }
 
+  async function changeAccount(action) {
+    setAccountBusy(true)
+    setAccountError('')
+    try { await action() } catch (err) { setAccountError(err.message) } finally { setAccountBusy(false) }
+  }
+
   return <>
     <section className="hero"><div>
       <h1>Profile</h1>
@@ -106,5 +114,17 @@ export function ProfileEditor({ user, save, isDemo }) {
         {status && <p role="status">{status}</p>}
       </div>
     </form>
+    {!isDemo && <section className="panel profile-account">
+      <h2>Account</h2>
+      <div className="actions">
+        <button disabled={accountBusy} onClick={() => changeAccount(signOut)}>Sign out</button>
+        <button className="danger-button" disabled={accountBusy} onClick={() => {
+          if (window.confirm('Delete your account permanently? Your profile and personal check-ins will be deleted. Boards you own and their shared data will also be deleted.')) {
+            changeAccount(removeAccount)
+          }
+        }}>Delete account</button>
+      </div>
+      {accountError && <p className="error" role="alert">{accountError}</p>}
+    </section>}
   </>
 }

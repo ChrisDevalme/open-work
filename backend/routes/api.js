@@ -1,6 +1,7 @@
 import { Router, json } from 'express'
 import * as accounts from '../controllers/accounts.js'
 import * as boards from '../controllers/boards.js'
+import { limitRequests } from '../middleware/rate-limit.js'
 import { requireUser } from '../middleware/auth.js'
 
 export const api = Router()
@@ -13,20 +14,26 @@ api.use((req, res, next) => {
 })
 api.patch('/me', requireUser, json({ limit: '200kb' }), accounts.updateProfile)
 api.use(json({ limit: '20kb' }))
-api.post('/register', accounts.register)
-api.post('/login', accounts.login)
+api.post('/register', limitRequests({ minutes: 15, perAddress: 15 }), accounts.register)
+api.post('/login', limitRequests({ minutes: 15, perAddress: 35, perEmail: 8 }), accounts.login)
+api.post('/password/forgot', limitRequests({ minutes: 15, perAddress: 20, perEmail: 3 }), accounts.requestPasswordReset)
+api.post('/password/reset', limitRequests({ minutes: 15, perAddress: 20 }), accounts.resetPassword)
 api.post('/logout', accounts.logout)
 api.use(requireUser)
 api.get('/me', accounts.me)
+api.delete('/me', accounts.removeAccount)
 api.get('/boards', boards.list)
 api.post('/boards', boards.create)
 api.post('/boards/join', boards.join)
+api.delete('/boards/:id', boards.remove)
+api.delete('/boards/:id/membership', boards.leave)
 api.use('/boards/:id', boards.requireBoard)
 api.get('/boards/:id', boards.detail)
 api.post('/boards/:id/invites', boards.invite)
 api.patch('/boards/:id', boards.requireEditor, boards.rename)
 api.post('/boards/:id/group-tasks', boards.requireEditor, boards.createGroupTask)
 api.patch('/boards/:id/group-tasks/:taskId', boards.requireEditor, boards.updateGroupTask)
+api.put('/boards/:id/group-tasks/:taskId/completion', boards.requireContributor, boards.completeGroupTask)
 api.put('/boards/:id/quarter-reviews/:quarter', boards.requireContributor, boards.saveQuarterReview)
 api.put('/boards/:id/trackers', boards.requireContributor, boards.saveTrackers)
 api.put('/boards/:id/goal', boards.requireContributor, boards.goal)

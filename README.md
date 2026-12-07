@@ -20,19 +20,21 @@ npm run dev
 
 Open [the dashboard](http://localhost:5173). It opens on a sample board with browser-local edits. Use the sidebar to switch between views. The header’s Dark mode toggle saves your preference in the current browser.
 
-- **Overview** shows each member’s task completion for the selected week, month, and quarter, along with group progress and any shared tasks.
+- **Overview** shows each member’s task completion for the selected week, month, and quarter, along with group progress and any shared tasks. Owners and editors can add group tasks here. A shared task is done once everyone with contributor access or higher marks their part done.
 - **Weekly updates** contains goal-linked and standalone tasks, check-in notes, and weekly tracker settings and values.
 - **Quarterly updates** is where contributors, editors, and owners edit their goals for a selected calendar quarter.
 - **Year summary** shows your annual totals and expandable sections for all four calendar quarters. Each quarter includes your goals, tasks, tracker totals, and reflection, plus a separate member progress area. The reflection opens in the final week and can be edited afterward. Use Monthly activity to browse weeks and see their task completion colors.
-- **Profile** is where you edit your display name, short bio, and photo. Your profile details are visible to members of boards you share.
-- **Boards** is where you create or join a board. Owners can generate separate single-use codes that expire after seven days. When creating a code, choose the access level it grants.
+- **Profile** is where you edit your display name, short bio, and photo, sign out, or delete your account. Your profile details are visible to members of boards you share.
+- **Boards** lists the boards you can open on Overview and lets you create, join, or leave one. Owners can delete their board. Owners can generate separate single-use codes that expire after seven days. When creating a code, choose the access level it grants.
 
 | Role | Access |
 | --- | --- |
 | Viewer | Read the board and follow progress |
-| Contributor | Read the board and edit their own goals and check-ins |
+| Contributor | Read the board, edit their own goals and check-ins, and complete their part of group tasks |
 | Editor | Contributor access plus board renaming and shared task management |
-| Owner | Editor access plus creating invitation codes |
+| Owner | Editor access plus creating invitation codes and deleting the board |
+
+Leaving removes your check-ins from that board. Deleting your account removes your profile and check-ins, deletes the boards you own, and removes you from other boards. Normal deletion forms show the affected data before asking you to confirm.
 
 During each catch-up, review the selected week’s commitments, then use the next-week arrow to record new ones. The history menu jumps to weeks with saved entries. Turn on **Repeat weekly** for a goal-linked task to carry it into later weeks of the same quarter. Each repeat starts unchecked. Uncheck the repeat option or remove the task and save to stop future copies. In Weekly updates, use **Add metric** to set a name and target you can reuse every week. Record the selected week’s completed amounts in the check-in. New weeks start at zero. Task completion shows completed tasks divided by all saved tasks for the calendar month and quarter. Months use the week ending date and quarters use the week starting date. Existing goals from before quarterly tracking are carried into the current quarter the first time they load.
 
@@ -53,3 +55,14 @@ NODE_ENV=production npm start
 ```
 
 Serve the Express app behind HTTPS and supply production MongoDB and session credentials through environment variables. Production session cookies require HTTPS. Use the same browser origin for the frontend and API. For a public deployment, configure request limits at the hosting layer, especially on signup and sign-in.
+
+
+## Password recovery
+
+Set the following environment variables on the web service to deliver password reset emails.
+
+- `PUBLIC_APP_URL` is the HTTPS origin users open for Open Work, such as your Render URL.
+- `RESEND_API_KEY` is a sending API key.
+- `PASSWORD_RESET_FROM` is a sender from your verified Resend domain, for example `Open Work <account@example.com>`.
+
+Users can request a reset from the sign-in screen. Links expire after 30 minutes, are single-use, and sign out old sessions after a successful reset. New passwords accept 6–128 characters, and sign-in and reset attempts have rate limits.

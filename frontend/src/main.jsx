@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { daysBetween, goalsForQuarter, localDay, quarterDates, quarterOf, shiftDay } from '../../shared/quarter.js'
+import { groupTaskProgress } from '../../shared/group-tasks.js'
 import { projectRecurringEntries } from '../../shared/recurring-tasks.js'
 import { monthNames, YearCalendar } from './year-calendar.jsx'
 import { Avatar, ProfileEditor } from './profile.jsx'
@@ -57,11 +58,14 @@ function useAction() {
 function Notice({ error, status }) {
   return error ? <p className="error" role="alert">{error}</p> : status ? <p role="status">{status}</p> : null
 }
-function Auth({ onLogin, onBack }) {
+function Auth({ onLogin, onBack, passwordChanged }) {
   const [signup, setSignup] = useState(false)
+  const [forgot, setForgot] = useState(false)
   const { error, busy, run } = useAction()
+  if (forgot) return <PasswordResetRequest onBack={() => setForgot(false)} />
   return <main className="narrow"><section className="panel">
     <h1>{signup ? 'Create an account' : 'Sign in'}</h1>
+    {passwordChanged && !signup && <p role="status">Password updated. Sign in with your new password.</p>}
     <form onSubmit={event => {
       event.preventDefault()
       const values = Object.fromEntries(new FormData(event.currentTarget))
@@ -69,17 +73,66 @@ function Auth({ onLogin, onBack }) {
     }}>
       {signup && <label>Name<input name="name" maxLength="80" autoComplete="name" required /></label>}
       <label>Email<input name="email" type="email" maxLength="254" autoComplete="email" required /></label>
-      <label>Password<input name="password" type="password" minLength={signup ? 12 : undefined} maxLength="128" autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
+      <label>Password<input name="password" type="password" minLength={signup ? 6 : undefined} maxLength="128" autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
       <Notice error={error} />
       <button className="primary" disabled={busy}>{signup ? 'Create account' : 'Sign in'}</button>
     </form>
-    <div className="actions"><button onClick={() => setSignup(!signup)}>{signup ? 'Use an existing account' : 'Create an account'}</button><button onClick={onBack}>View demo</button></div>
+    <div className="actions">
+      <button onClick={() => setSignup(!signup)}>{signup ? 'Use an existing account' : 'Create an account'}</button>
+      {!signup && <button onClick={() => setForgot(true)}>Forgot password?</button>}
+      <button onClick={onBack}>View demo</button>
+    </div>
+  </section></main>
+}
+function PasswordResetRequest({ onBack }) {
+  const { error, busy, run } = useAction()
+  const [sent, setSent] = useState(false)
+  return <main className="narrow"><section className="panel">
+    <h1>Reset password</h1>
+    <form onSubmit={event => {
+      event.preventDefault()
+      const email = new FormData(event.currentTarget).get('email')
+      run(async () => { await api('/password/forgot', 'POST', { email }); setSent(true) })
+    }}>
+      <label>Email<input name="email" type="email" maxLength="254" autoComplete="email" required /></label>
+      <button className="primary" disabled={busy || sent}>Send reset link</button>
+      <Notice error={error} status={sent ? 'If an account uses that email, you’ll receive a reset link.' : ''} />
+    </form>
+    <div className="actions"><button onClick={onBack}>Back to sign in</button></div>
+  </section></main>
+}
+function NewPassword({ onBack, onSuccess }) {
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token'))
+  const { error, busy, run } = useAction()
+  const validToken = token && /^[A-Za-z0-9_-]{43}$/.test(token)
+  useEffect(() => {
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+  return <main className="narrow"><section className="panel">
+    <h1>Choose a new password</h1>
+    {validToken ? <form onSubmit={event => {
+      event.preventDefault()
+      const values = new FormData(event.currentTarget)
+      const password = values.get('password')
+      const confirmation = values.get('confirmation')
+      run(async () => {
+        if (password !== confirmation) throw new Error('The passwords must match.')
+        await api('/password/reset', 'POST', { token, password })
+        onSuccess()
+      })
+    }}>
+      <label>New password<input type="password" name="password" autoComplete="new-password" minLength="6" maxLength="128" required /></label>
+      <label>Confirm password<input type="password" name="confirmation" autoComplete="new-password" minLength="6" maxLength="128" required /></label>
+      <button className="primary" disabled={busy}>Update password</button>
+      <Notice error={error} />
+    </form> : <p className="muted">Open a password reset link from your email or request a new one.</p>}
+    <div className="actions"><button onClick={onBack}>Back to sign in</button></div>
   </section></main>
 }
 const roleLabels = { owner: 'Owner', editor: 'Editor', contributor: 'Contributor', viewer: 'Viewer' }
 const roleDescriptions = {
   editor: 'Update their own work, rename the board, and manage group tasks.',
-  contributor: 'Update their own goals, tasks, and check-ins.',
+  contributor: 'Update their own goals and check-ins, and check off group tasks.',
   viewer: 'Read the board and group progress.',
 }
 function boardRole(board, user) {
@@ -106,38 +159,53 @@ function BoardForm({ title, label, name, maxLength, initialValue, action, submit
     <Notice error={error} status={status} />
   </form>
 }
-function GroupTasks({ tasks, change, manage = false }) {
+function GroupTasks({ board, user, canManage, canContribute, mutate }) {
   const { error, busy, run } = useAction()
+  const [editing, setEditing] = useState(null)
+  const tasks = board.groupTasks ?? []
   if (!tasks.length) return null
   return <section className="panel shared-tasks">
     <h2>Group tasks</h2>
-    <ul className="commitments">{tasks.map(task => <li key={task._id}>
-      <span className={task.done ? 'task-status done' : 'task-status open'}>{task.done ? 'Done' : 'Open'}</span>
-      {manage ? <form onSubmit={event => {
-        event.preventDefault()
-        const text = new FormData(event.currentTarget).get('text')
-        run(() => change(task._id, { text }))
-      }}>
-        <input aria-label={'Group task: ' + task.text} name="text" defaultValue={task.text} maxLength="200" required />
-        <button disabled={busy}>Save task</button>
-      </form> : <span>{task.text}</span>}
-      {change && <label className="check"><input type="checkbox" checked={task.done} disabled={busy} aria-label={(task.done ? 'Mark open: ' : 'Mark done: ') + task.text}
-        onChange={event => {
-          const done = event.target.checked
-          run(() => change(task._id, { done }))
-        }} />{task.done ? 'Mark open' : 'Mark done'}</label>}
-    </li>)}</ul>
+    <p className="muted">A group task is complete when everyone who can contribute checks it off.</p>
+    <ul className="shared-task-list">{tasks.map(task => {
+      const { participants, completedBy, checked, done } = groupTaskProgress(board, task)
+      const ownDone = completedBy.has(user.id)
+      return <li key={task._id}>
+        <div className="shared-task-description">
+          <span className={done ? 'task-status done' : 'task-status open'}>{done ? 'Done' : 'Open'}</span>
+          {editing === task._id ? <form onSubmit={event => {
+            event.preventDefault()
+            const text = new FormData(event.currentTarget).get('text')
+            run(async () => { await mutate('/group-tasks/' + task._id, 'PATCH', { text }); setEditing(null) })
+          }}>
+            <input aria-label={'Group task: ' + task.text} name="text" defaultValue={task.text} maxLength="200" required />
+            <button disabled={busy}>Save task</button>
+            <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+          </form> : <strong>{task.text}</strong>}
+        </div>
+        <div className="shared-task-checkins actions">
+          <span className="muted">{checked} of {participants.length} done</span>
+          {canContribute && <label className="check"><input type="checkbox" checked={ownDone} disabled={busy}
+            aria-label={'My part is done: ' + task.text} onChange={event => {
+              const done = event.target.checked
+              run(() => mutate('/group-tasks/' + task._id + '/completion', 'PUT', { done }))
+            }} /> My part is done</label>}
+          {canManage && editing !== task._id && <button onClick={() => setEditing(task._id)}>Edit task</button>}
+        </div>
+      </li>
+    })}</ul>
     <Notice error={error} />
   </section>
 }
-function BoardManagement({ data, user, isDemo, onSignIn, onNew, mutate }) {
+function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, choose, onOpen, remove, mutate }) {
   const board = data?.board
   const role = board ? boardRole(board, user) : null
   const canManage = role === 'owner' || role === 'editor'
+  const removal = useAction()
   return <>
     <section className="hero"><div>
       <h1>Boards</h1>
-      <p className="page-description">Create or join a board, invite people with the right access, and manage shared tasks.</p>
+      <p className="page-description">Open your boards, create or join a board, and manage membership and invites.</p>
     </div></section>
     {isDemo ? <section className="panel board-signin">
       <h2>Private boards</h2><p className="muted">Sign in to create or join a private board and invite your group.</p>
@@ -148,14 +216,22 @@ function BoardManagement({ data, user, isDemo, onSignIn, onNew, mutate }) {
       <BoardForm title="Join a board" label="Invitation code" name="code" maxLength={32} action="Join board" reset
         submit={async values => { onNew(await api('/boards/join', 'POST', values)); return 'Board joined.' }} />
     </div>}
+    {!isDemo && boards.length > 0 && <section className="panel board-directory">
+      <h2>Your boards</h2>
+      <ul>{boards.map(item => <li key={item._id}>
+        <div><strong>{item.name}</strong>{item._id === active && <span className="role-badge">Selected</span>}</div>
+        <div className="actions">
+          <button onClick={() => onOpen(item._id)} aria-label={'Open board: ' + item.name}>Open board</button>
+          {item._id !== active && <button onClick={() => choose(item._id)} aria-label={'Manage board: ' + item.name}>Manage</button>}
+        </div>
+      </li>)}</ul>
+    </section>}
     {board && <section className="board-management" key={board._id} aria-label="Selected board settings">
       <div className="section-title"><h2>{board.name}</h2><span className="role-badge">{isDemo ? 'Sample board' : roleLabels[role]}</span></div>
       <div className="management-grid">
         {canManage && <>
           <BoardForm title="Board name" label="Board name" name="name" maxLength={80} initialValue={board.name} action="Save board name"
             submit={async ({ name }) => { await mutate('', 'PATCH', { name }); return 'Board name saved.' }} />
-          <BoardForm title="Create a group task" label="Task name" name="text" maxLength={200} action="Add group task" reset
-            submit={async ({ text }) => { await mutate('/group-tasks', 'POST', { text }); return 'Group task added.' }} />
         </>}
         {!isDemo && role === 'owner' && <Invite boardId={board._id} />}
         <section className="panel members-list">
@@ -166,8 +242,15 @@ function BoardManagement({ data, user, isDemo, onSignIn, onNew, mutate }) {
           </li>)}</ul>
         </section>
       </div>
-      {canManage && <GroupTasks tasks={board.groupTasks ?? []} manage
-        change={(id, values) => mutate('/group-tasks/' + id, 'PATCH', values)} />}
+      {!isDemo && <section className="panel board-exit">
+        <button className="danger-button" disabled={removal.busy} onClick={() => {
+          const message = role === 'owner'
+            ? 'Delete “' + board.name + '” for everyone? This permanently deletes the board and its check-ins.'
+            : 'Leave “' + board.name + '”? Your check-ins on this board will be deleted and you’ll need a new invitation to rejoin.'
+          if (window.confirm(message)) removal.run(() => remove(board._id, role === 'owner'))
+        }}>{role === 'owner' ? 'Delete board' : 'Leave board'}</button>
+        <Notice error={removal.error} />
+      </section>}
     </section>}
   </>
 }
@@ -657,6 +740,7 @@ function QuarterDetails({ summary: { tasks, goals, logs, trackers, review } }) {
 function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
   const { board, entries } = data
   const [week, setWeek] = useState(monday)
+  const [addingGroupTask, setAddingGroupTask] = useState(false)
   const [editingQuarter, setEditingQuarter] = useState(() => quarterOf(localDay()))
   const refresh = useAction()
   const own = board.members.find(member => member.user._id === user.id)
@@ -764,7 +848,12 @@ function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
     </section>}</> : <>
     <div className="section-title overview-heading">
       <h2>Group progress</h2>
-      {!isDemo && <button disabled={refresh.busy} onClick={() => refresh.run(update)}>Refresh progress</button>}
+      <div className="actions">
+        {['owner', 'editor'].includes(role) && <button onClick={() => setAddingGroupTask(value => !value)}>
+          {addingGroupTask ? 'Close task form' : 'Add group task'}
+        </button>}
+        {!isDemo && <button disabled={refresh.busy} onClick={() => refresh.run(update)}>Refresh progress</button>}
+      </div>
     </div>
     <Notice error={refresh.error} />
     <section className="members" id="group-progress" aria-label="Group progress">{board.members.map(member => {
@@ -803,8 +892,9 @@ function Dashboard({ data, user, isDemo, update, page, mutate, openPage }) {
         </section>}
       </article>
     })}</section>
-    <GroupTasks tasks={board.groupTasks ?? []} change={['owner', 'editor'].includes(role)
-      ? (id, values) => mutate('/group-tasks/' + id, 'PATCH', values) : undefined} />
+    {addingGroupTask && <BoardForm title="Create a group task" label="Task name" name="text" maxLength={200} action="Create group task" reset
+      submit={async ({ text }) => { await mutate('/group-tasks', 'POST', { text }); setAddingGroupTask(false) }} />}
+    <GroupTasks board={board} user={user} canManage={['owner', 'editor'].includes(role)} canContribute={role !== 'viewer'} mutate={mutate} />
     {wrapUpBanner}
     <CompletionOverview entries={plannedEntries} members={board.members} week={week} />
     </>}
@@ -818,12 +908,17 @@ const pages = [
   { path: '/boards', label: 'Boards' },
   { path: '/profile', label: 'Profile' },
 ]
-const currentPage = () => window.location.pathname === '/quarter'
-  ? '/year' : pages.find(page => page.path === window.location.pathname)?.path ?? '/'
+const currentPage = () => {
+  const path = window.location.pathname
+  if (path === '/quarter') return '/year'
+  if (path === '/reset-password') return path
+  return pages.find(page => page.path === path)?.path ?? '/'
+}
 
 function App() {
   const [user, setUser] = useState(null)
   const [mode, setMode] = useState('demo')
+  const [passwordChanged, setPasswordChanged] = useState(false)
   const [darkMode, setDarkMode] = useState(() => document.documentElement.dataset.theme === 'dark')
   const userId = user?.id
   const [page, setPage] = useState(currentPage)
@@ -845,13 +940,16 @@ function App() {
   })
 
   function login(profile) { setLoadingBoards(true); setUser(profile); setMode('account') }
-  function openPage(event, path) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+  function navigate(path) {
     if (window.location.pathname + window.location.search !== path || window.location.hash) window.history.pushState(null, '', path)
     setPage(currentPage())
     setPeriod(new URLSearchParams(window.location.search).get('period'))
     window.scrollTo(0, 0)
+  }
+  function openPage(event, path) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    navigate(path)
   }
   useEffect(() => {
     const onPopState = () => {
@@ -886,11 +984,27 @@ function App() {
     return () => { stale = true }
   }, [userId, active])
 
+  function clearAccount(nextMode = 'demo') {
+    setUser(null); setBoards([]); setActive(''); setRemote(null); setMode(nextMode); setError('')
+  }
   async function logout() {
-    try {
-      await api('/logout', 'POST')
-      setUser(null); setBoards([]); setActive(''); setRemote(null); setMode('demo'); setError('')
-    } catch (err) { setError(err.message) }
+    await api('/logout', 'POST')
+    clearAccount()
+    navigate('/')
+  }
+  async function removeAccount() {
+    await api('/me', 'DELETE')
+    sessionStorage.removeItem('weekly-circle-board-' + user.id)
+    clearAccount()
+    navigate('/')
+  }
+  function removeBoard(id, owner) {
+    return api('/boards/' + id + (owner ? '' : '/membership'), 'DELETE').then(() => {
+      const remaining = boards.filter(board => board._id !== id)
+      setBoards(remaining)
+      setRemote(null)
+      choose(remaining[0]?._id ?? '')
+    })
   }
   function choose(id) {
     setError('')
@@ -954,9 +1068,15 @@ function App() {
     const nextBoard = suffix === '' ? { ...board, name } : {
       ...board,
       groupTasks: method === 'POST'
-        ? [...tasks, { _id: crypto.randomUUID(), text, done: false }]
-        : tasks.map(task => suffix.endsWith('/' + task._id)
-          ? { ...task, ...values, ...(text && { text }) } : task),
+        ? [...tasks, { _id: crypto.randomUUID(), text, completedBy: [] }]
+        : tasks.map(task => {
+          if (suffix === '/group-tasks/' + task._id) return { ...task, text }
+          if (suffix !== '/group-tasks/' + task._id + '/completion') return task
+          const done = groupTaskProgress(board, task).completedBy
+          if (values.done) done.add(demoUser.id)
+          else done.delete(demoUser.id)
+          return { ...task, completedBy: [...done] }
+        }),
     }
     updateDemo({ board: nextBoard, entries })
   }
@@ -977,24 +1097,31 @@ function App() {
         <button type="button" className="theme-toggle" aria-label="Dark mode" aria-pressed={darkMode} onClick={toggleTheme}>
           <span aria-hidden="true">{darkMode ? '☀' : '☾'}</span><span className="theme-toggle-label">Dark mode</span>
         </button>
-        {user ? <div className="actions account-actions">
-        {page !== '/profile' && boards.length > 0 && <select aria-label="Current board" value={active} onChange={event => choose(event.target.value)}>
-          {boards.map(board => <option key={board._id} value={board._id}>{board.name}</option>)}
-        </select>}
-        <span>{user.name}</span><button onClick={logout}>Sign out</button>
-        </div> : isDemo && <button onClick={() => setMode('auth')}>Sign in</button>}
+        {page !== '/reset-password' && (user ? <div className="actions account-actions">
+          {page !== '/profile' && boards.length > 0 && <label className="header-board-picker">Board
+            <select aria-label="Current board" value={active} onChange={event => choose(event.target.value)}>
+              {boards.map(board => <option key={board._id} value={board._id}>{board.name}</option>)}
+            </select>
+          </label>}
+          <a className="header-profile" href="/profile" aria-label={user.name + ' profile'}
+            onClick={event => openPage(event, '/profile')}><Avatar person={user} /><span>{user.name}</span></a>
+        </div> : isDemo && <button onClick={() => { setPasswordChanged(false); setMode('auth') }}>Sign in</button>)}
       </div>
     </header>
-    {mode === 'auth' ? <Auth onLogin={login} onBack={() => setMode('demo')} /> : <div className="workspace">
+    {page === '/reset-password' ? <NewPassword
+      onBack={() => { navigate('/'); setMode('auth') }}
+      onSuccess={() => { clearAccount('auth'); setPasswordChanged(true); navigate('/') }} /> :
+      mode === 'auth' ? <Auth onLogin={login} onBack={() => setMode('demo')} passwordChanged={passwordChanged} /> : <div className="workspace">
       <nav className="workspace-nav" aria-label="Workspace pages">
         {pages.map(item => <a key={item.path} href={item.path} aria-current={page === item.path ? 'page' : undefined}
           onClick={event => openPage(event, item.path)}>{item.label}</a>)}
       </nav>
       <main>
         <Notice error={error} />
-        {page === '/profile' ? <ProfileEditor key={profile.id} user={profile} save={saveProfile} isDemo={isDemo} />
+        {page === '/profile' ? <ProfileEditor key={profile.id} user={profile} save={saveProfile} isDemo={isDemo} signOut={logout} removeAccount={removeAccount} />
           : page === '/boards' ? <BoardManagement data={data} user={profile} isDemo={isDemo}
-          onSignIn={() => setMode('auth')} onNew={onNew} mutate={mutate} /> : data ?
+          onSignIn={() => setMode('auth')} onNew={onNew} boards={boards} active={active}
+          choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} mutate={mutate} /> : data ?
           page === '/year' ? <YearSummary key={data.board._id + (period ?? '')} data={data}
             user={profile} period={period} save={saveReview} /> :
           <Dashboard key={data.board._id} data={data} user={profile} isDemo={isDemo}

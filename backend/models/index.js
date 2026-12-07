@@ -21,6 +21,8 @@ const member = new Schema({
   quarterGoals: { type: Map, of: [goalItem] },
   quarterReviews: { type: Map, of: quarterReview },
   role,
+  leftAt: Date,
+  membershipId: String,
   user: { type: id, ref: 'User', required: true },
   goal: { type: String, default: '' },
   goals: { type: [String], default: undefined },
@@ -34,21 +36,28 @@ const invite = new Schema({
   expires: { type: Date, required: true },
 }, { _id: false })
 
-export const User = model('User', new Schema({
+const account = new Schema({
+  deletingAt: Date,
+  sessionVersion: Number,
+  passwordReset: { type: new Schema({ digest: String, expires: Date }, { _id: false }), select: false },
   name: { type: String, required: true },
   bio: { type: String, default: '' },
   avatar: { type: String, default: '' },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true, select: false },
-}))
+})
+account.index({ 'passwordReset.digest': 1 }, { sparse: true })
+export const User = model('User', account)
 export const Board = model('Board', new Schema({
+  deletingAt: Date,
   name: { type: String, required: true },
   owner: { type: id, ref: 'User', required: true },
   members: [member],
   invites: { type: [invite], select: false },
   groupTasks: [{
     text: { type: String, required: true },
-    done: { type: Boolean, default: false },
+    done: Boolean,
+    completedBy: { type: [id], default: undefined },
   }],
 }, { timestamps: true }))
 
@@ -56,6 +65,7 @@ const entry = new Schema({
   board: { type: id, required: true },
   user: { type: id, required: true },
   week: { type: String, required: true },
+  membershipId: String,
   commitments: [{
     _id: false, text: String, done: Boolean, goalId: String, goalText: String,
     repeatId: String, recurring: Boolean, repeatStarts: Boolean,
