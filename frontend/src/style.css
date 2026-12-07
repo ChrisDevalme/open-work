@@ -295,49 +295,82 @@ form > button, .tracker-settings > button { justify-self: start; }
 .task-goal { grid-column: 1 / -1; }
 .board-controls, .board-controls form { display: flex; align-items: end; gap: .5rem; flex-wrap: wrap; }
 .board-controls { gap: 1rem; margin-bottom: 1rem; }
+body:has(.welcome) {
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 18% 82%, #215b54 0%, transparent 55%),
+    radial-gradient(ellipse at 96% 0%, #4b4731 0%, transparent 35%),
+    #102b2d;
+}
+.top:has(+ .welcome) {
+  position: relative;
+  padding-inline: max(clamp(1rem, 4vw, 2.75rem), calc((100% - 1200px) / 2 + 2.75rem));
+  border-color: #ffffff26;
+  background: transparent;
+  color: #fffdf5;
+}
+.top:has(+ .welcome) .brand { font-size: 1.08rem; }
 .welcome {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   grid-template-areas: "intro form" "preview form";
-  gap: 1rem clamp(1rem, 4vw, 3rem);
-  max-width: 1160px;
-  margin: clamp(1.25rem, 6vh, 4rem) auto;
-  padding-inline: clamp(1rem, 4vw, 2rem);
+  gap: 1.6rem clamp(2rem, 6vw, 5rem);
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: clamp(2rem, 6vh, 4.5rem) clamp(1rem, 4vw, 2.75rem) 2.25rem;
 }
-.welcome-intro {
-  grid-area: intro;
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: .7rem;
+.welcome-intro { grid-area: intro; color: #fffdf5; }
+.welcome-intro h1 {
+  font-size: clamp(2.8rem, 5.4vw, 5.25rem);
+  line-height: 1.02;
+  letter-spacing: -.045em;
 }
-.welcome-intro h1 { max-width: 18ch; }
-.welcome-intro p { max-width: 52ch; color: var(--muted); }
-.welcome-preview { grid-area: preview; margin: 0; min-width: 0; }
-.welcome-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 997 / 560;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 10px 28px var(--shadow);
+.welcome-intro h1 span { display: block; color: #f7d898; }
+.welcome-intro p {
+  max-width: 42ch;
+  margin-top: .95rem;
+  color: #e1eeea;
+  font-size: clamp(.95rem, 1.65vw, 1.12rem);
 }
-.welcome-preview figcaption { margin-top: .45rem; color: var(--muted); font-size: .8rem; }
-.welcome .welcome-form {
+.welcome-preview {
+  grid-area: preview;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  padding: .5rem .5rem 0;
+  border: 1px solid #ffffff40;
+  border-radius: 1rem;
+  background: #ffffff10;
+  box-shadow: 0 24px 56px #061c224f;
+}
+.welcome-preview img { display: block; width: 100%; height: auto; border-radius: .65rem; }
+.welcome-preview figcaption { padding: .55rem .4rem; color: #e1eeea; font-size: .79rem; }
+.welcome-form {
   grid-area: form;
   align-self: center;
-  padding: clamp(1.25rem, 4vw, 2.25rem);
+  padding: clamp(1.25rem, 4vw, 2.6rem);
+  border: 1px solid var(--border);
+  border-radius: 1.35rem;
+  background: var(--paper);
+  box-shadow: 0 24px 65px #061c226b;
 }
-.welcome-form h2 { font-size: 1.85rem; }
-.welcome-form-description { margin: .4rem 0 1.25rem; }
+.welcome-form h2 { font-size: clamp(1.5rem, 2.8vw, 2.15rem); letter-spacing: -.035em; }
+.welcome-form-description { margin: .4rem 0 1.4rem; color: var(--muted); font-size: .93rem; }
 .welcome-form form { gap: .9rem; }
-.welcome-form input { padding: .65rem .75rem; }
-.welcome-submit, .welcome-demo-button { width: 100%; min-height: 44px; }
+.welcome-form input { min-height: 46px; padding: .65rem .75rem; background: var(--canvas); }
+.welcome-form :is(input, .welcome-submit, .welcome-demo-button) { border-radius: .65rem; }
+.welcome-submit, .welcome-demo-button { width: 100%; min-height: 46px; }
+.welcome-submit.primary { background: #174941; border-color: #174941; color: #fffdf5; }
+.welcome-submit.primary:hover { background: #0d372f; border-color: #0d372f; }
+:root[data-theme="dark"] .welcome-submit.primary { background: #f7d898; border-color: #f7d898; color: #24322c; }
+:root[data-theme="dark"] .welcome-submit.primary:hover { background: #ffe7b4; border-color: #ffe7b4; }
 .welcome-links {
   display: grid;
   gap: .85rem;
-  margin-top: 1.1rem;
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
   text-align: center;
   color: var(--muted);
   font-size: .86rem;
@@ -360,11 +393,14 @@ form > button, .tracker-settings > button { justify-self: start; }
 @media (max-width: 760px) {
   .welcome {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     grid-template-areas: "intro" "form" "preview";
+    gap: 1.25rem;
     max-width: 500px;
+    padding-top: 1.75rem;
   }
-  .welcome-intro img { width: 48px; height: 48px; }
-  .welcome-intro h1 { max-width: none; }
+  .welcome-intro h1 { font-size: clamp(2.35rem, 9vw, 3.65rem); }
+  .welcome-intro p { margin-top: .65rem; }
 }
 
 .narrow { max-width: 460px; margin: 2rem auto; }

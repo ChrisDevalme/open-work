@@ -64,14 +64,13 @@ function Auth({ onLogin, onDemo, onToggle, signup, passwordChanged }) {
   const { error, busy, run } = useAction()
   if (forgot) return <PasswordResetRequest onBack={() => setForgot(false)} />
   return <main className="welcome">
-    <section className="panel welcome-intro" aria-labelledby="welcome-title">
-      <img src="/open-work.png" alt="" width="64" height="64" />
-      <h1 id="welcome-title">Welcome to Open Work</h1>
-      <p>Open Work helps you and your group stay accountable and grow together. Set quarterly goals, turn them into weekly tasks, and check in on a private board to share progress and see where someone could use support.</p>
+    <section className="welcome-intro" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">Make progress. <span>Make it together.</span></h1>
+      <p>Set quarterly goals, turn them into weekly tasks, and check in with your group on a private board.</p>
     </section>
-    <section className="panel welcome-form" aria-labelledby="welcome-form-title">
-      <h2 id="welcome-form-title">{signup ? 'Create an account' : 'Sign in'}</h2>
-      <p className="muted welcome-form-description">{signup ? 'Get started with your own board or join a group.' : 'Enter your email and password to open your workspace.'}</p>
+    <section className="welcome-form" aria-labelledby="welcome-form-title">
+      <h2 id="welcome-form-title">{signup ? 'Create an account' : 'Sign in to Open Work'}</h2>
+      <p className="welcome-form-description">{signup ? 'Create a board or join your group.' : 'Pick up where you left off.'}</p>
       {passwordChanged && !signup && <p role="status">Password updated. Sign in with your new password.</p>}
       <form onSubmit={event => {
         event.preventDefault()
@@ -102,7 +101,7 @@ function Auth({ onLogin, onDemo, onToggle, signup, passwordChanged }) {
       </div>
     </section>
     <figure className="welcome-preview">
-      <img src="/open-work-demo.jpg" alt="The demo board overview showing three members’ goals, weekly tasks, and progress" />
+      <img src="/open-work-demo.jpg" width="997" height="560" alt="The demo board overview showing three members’ goals, weekly tasks, and progress" />
       <figcaption>The Sunday Circle demo board</figcaption>
     </figure>
   </main>
