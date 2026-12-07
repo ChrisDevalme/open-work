@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist",
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/open-work.js?openWorkPath=$1" },
+    { "handle": "filesystem" },
+    { "src": "/(updates|quarterly|profile|boards|year|quarter|reset-password)/?", "dest": "/index.html" }
+  ]
+}

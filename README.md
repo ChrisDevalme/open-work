@@ -64,3 +64,9 @@ Set the following environment variables on the web service to deliver password r
 - `PASSWORD_RESET_FROM` is a sender from your verified Resend domain, for example `Open Work <account@example.com>`.
 
 Users can request a reset from the sign-in screen. Links expire after 30 minutes, are single-use, and sign out old sessions after a successful reset. New passwords accept 6–128 characters, and sign-in and reset attempts have rate limits.
+
+### Vercel preview
+
+Import the GitHub repository into a personal Vercel Hobby project for non-commercial use. Keep the repository root as the project root. `vercel.json` builds the Vite app into `frontend/dist` and routes only `/api/*` to the Node function. The welcome page and browser-only demo can load without initializing MongoDB.
+
+Set `MONGO_URI` and a `SESSION_SECRET` of at least 32 characters in the deployment environment. Use a separate Atlas database for preview testing when you want test accounts and boards isolated from production. For password reset also set `PUBLIC_APP_URL` to the preview's HTTPS origin, `RESEND_API_KEY`, and `PASSWORD_RESET_FROM`. The preview origin has its own session cookie, so users sign in again there. Verify a fresh welcome-page load, sign-in, board access, a saved check-in, and password-reset delivery before directing users to the Vercel URL. The first authenticated request on a new function instance can still incur database initialization latency.
