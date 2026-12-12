@@ -871,3 +871,18 @@ body:has(.workspace) {
 .ai-wrap-up { margin-top: .85rem; border-inline-start: .23rem solid #c59b52; }
 .ai-wrap-up button { margin-top: .8rem; }
 .ai-wrap-up-result { margin-top: .8rem; white-space: pre-wrap; }
+
+.session-loading {
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - var(--header-height));
+}
+.session-loading-panel {
+  width: min(100%, 24rem);
+  padding: clamp(1.25rem, 5vw, 2rem);
+  text-align: center;
+}
+.session-loading-panel [role="status"] { display: grid; justify-items: center; gap: .55rem; }
+.session-loading-panel h1 { font-size: 1.55rem; }
+.session-loading-panel .welcome-spinner { width: 1.6rem; height: 1.6rem; color: var(--accent); }
+.session-loading-panel button { margin-top: 1.2rem; }

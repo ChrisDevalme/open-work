@@ -926,7 +926,7 @@ const currentPage = () => {
 
 function App() {
   const [user, setUser] = useState(null)
-  const [mode, setMode] = useState('auth')
+  const [mode, setMode] = useState(() => currentPage() === '/reset-password' ? 'auth' : 'restoring')
   const [passwordChanged, setPasswordChanged] = useState(false)
   const [darkMode, setDarkMode] = useState(() => document.documentElement.dataset.theme === 'dark')
   const userId = user?.id
@@ -969,10 +969,15 @@ function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
   useEffect(() => {
+    if (mode !== 'restoring') return
     let stale = false
-    api('/me').then(profile => { if (!stale) login(profile) }).catch(() => {})
+    api('/me').then(profile => {
+      if (!stale) login(profile)
+    }).catch(() => {
+      if (!stale) setMode('auth')
+    })
     return () => { stale = true }
-  }, [])
+  }, [mode])
   useEffect(() => {
     if (!userId) return
     let stale = false
@@ -1122,6 +1127,16 @@ function App() {
     {page === '/reset-password' ? <NewPassword
       onBack={() => { navigate('/'); setMode('auth') }}
       onSuccess={() => { clearAccount('auth'); setPasswordChanged(true); navigate('/') }} /> :
+      mode === 'restoring' ? <main className="session-loading">
+        <section className="panel session-loading-panel">
+          <div role="status">
+            <span className="welcome-spinner" aria-hidden="true" />
+            <h1>Loading Open Work</h1>
+            <p className="muted">Checking whether you’re signed in.</p>
+          </div>
+          <button onClick={() => { navigate('/'); setMode('demo') }}>Explore the live demo</button>
+        </section>
+      </main> :
       (mode === 'auth' || mode === 'signup') ? <Auth key={mode} onLogin={login}
         signup={mode === 'signup'} onToggle={() => openAuth(mode === 'signup' ? 'auth' : 'signup')}
         onDemo={() => { navigate('/'); setMode('demo') }} passwordChanged={passwordChanged} /> : <div className="workspace">
