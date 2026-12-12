@@ -24,6 +24,7 @@ Open [the dashboard](http://localhost:5173). It opens on a sample board with bro
 - **Weekly updates** contains goal-linked and standalone tasks, check-in notes, and weekly tracker settings and values.
 - **Quarterly updates** is where contributors and owners edit their goals for a selected calendar quarter.
 - **Year summary** shows your annual totals and expandable sections for all four calendar quarters. Each quarter includes your goals, tasks, tracker totals, and reflection, plus a separate member progress area. The reflection opens in the final week and can be edited afterward. Use Monthly activity to browse weeks and see their task completion colors.
+- **Projects** gives each board a Kanban and list view for shared work. Board owners create projects and manage assignments. Assignees update their own task status, and their open project tasks appear on Overview.
 - **Profile** is where you edit your display name, short bio, and photo, sign out, or delete your account. Your profile details are visible to members of boards you share.
 - **Boards** lists the boards you can open on Overview and lets you create, join, or leave one. Owners can delete their board. Owners can generate single-use contributor codes that expire after seven days. Existing board members and unexpired invitations use contributor access unless the member owns the board.
 

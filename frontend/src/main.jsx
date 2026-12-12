@@ -6,12 +6,18 @@ import { projectRecurringEntries } from '../../shared/recurring-tasks.js'
 import { monthNames, YearCalendar } from './year-calendar.jsx'
 import { Avatar, ProfileEditor } from './profile.jsx'
 import { RemoveButton } from './remove-button.jsx'
+import { AssignedProjectTasks, ProjectsPage } from './projects.jsx'
 import { pages, WorkspaceNav } from './workspace-nav.jsx'
 import './style.css'
 
 const demoUser = { id: 'you', name: 'Alex' }
 const demoBoard = {
   _id: 'demo', name: 'The Sunday Circle', owner: 'you',
+  projects: [{ _id: 'sample-portfolio', name: 'Portfolio launch', tasks: [
+    { _id: 'sample-demo', title: 'Record a short demo', assignee: 'you', status: 'todo' },
+    { _id: 'sample-review', title: 'Review the project overview', assignee: 'jordan', status: 'doing' },
+    { _id: 'sample-plan', title: 'Draft the project overview', assignee: 'you', status: 'done' },
+  ] }],
   members: [
     { user: { _id: 'you', name: 'Alex' }, goal: 'Publish a portfolio project with a working demo.', trackers: [{ id: 'milestones', name: 'Milestones shipped', target: 3 }, { id: 'feedback', name: 'Feedback sessions', target: 2 }] },
     { user: { _id: 'jordan', name: 'Jordan' }, goal: 'Land interviews for product design roles.', trackers: [{ id: 'applications', name: 'Tailored applications', target: 4 }] },
@@ -912,6 +918,7 @@ function Dashboard({ data, user, isDemo, update, page, openPage }) {
         </section>}
       </article>
     })}</section>
+    <AssignedProjectTasks board={board} user={user} openPage={openPage} />
     {wrapUpBanner}
     <CompletionOverview entries={plannedEntries} members={board.members} week={week} />
     </>}
@@ -931,7 +938,9 @@ function App() {
   const [darkMode, setDarkMode] = useState(() => document.documentElement.dataset.theme === 'dark')
   const userId = user?.id
   const [page, setPage] = useState(currentPage)
-  const [period, setPeriod] = useState(() => new URLSearchParams(window.location.search).get('period'))
+  const [search, setSearch] = useState(() => window.location.search)
+  const params = new URLSearchParams(search)
+  const period = params.get('period')
   const [boards, setBoards] = useState([])
   const [active, setActive] = useState('')
   const [remote, setRemote] = useState(null)
@@ -952,7 +961,7 @@ function App() {
   function navigate(path) {
     if (window.location.pathname + window.location.search !== path || window.location.hash) window.history.pushState(null, '', path)
     setPage(currentPage())
-    setPeriod(new URLSearchParams(window.location.search).get('period'))
+    setSearch(window.location.search)
     window.scrollTo(0, 0)
   }
   function openPage(event, path) {
@@ -963,7 +972,7 @@ function App() {
   useEffect(() => {
     const onPopState = () => {
       setPage(currentPage())
-      setPeriod(new URLSearchParams(window.location.search).get('period'))
+      setSearch(window.location.search)
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -1076,6 +1085,12 @@ function App() {
     setRemote(current => current?.board._id === active
       ? { ...current, wrapUps: { ...current.wrapUps, [period]: recap } } : current)
   }
+  async function saveProject(path, method, values) {
+    const result = await api('/boards/' + active + '/projects' + path, method, values)
+    await updateRemote()
+    return result
+  }
+
   async function renameBoard(value) {
     const name = value.trim()
     if (!name) throw new Error('Enter a board name.')
@@ -1158,6 +1173,8 @@ function App() {
           : page === '/boards' ? <BoardManagement data={data} user={profile} isDemo={isDemo}
           onSignIn={() => setMode('auth')} onNew={onNew} boards={boards} active={active}
           choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} rename={renameBoard} removeMember={removeMember} /> : data ?
+          page === '/projects' ? <ProjectsPage key={data.board._id} board={data.board} user={profile} isDemo={isDemo}
+            selected={params.get('project')} navigate={navigate} save={saveProject} /> :
           page === '/year' ? <YearSummary key={data.board._id + (period ?? '')} data={data}
             user={profile} period={period} save={saveReview} isDemo={isDemo} generate={generateRecap} /> :
           <Dashboard key={data.board._id} data={data} user={profile} isDemo={isDemo}

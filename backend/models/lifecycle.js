@@ -26,6 +26,11 @@ async function finishLeaving(boardId, member) {
   await Board.updateOne({ _id: boardId, members: { $elemMatch: { user, ...identity, leftAt: { $exists: true } } } }, [
     { $set: {
       members: { $filter: { input: '$members', as: 'member', cond: { $ne: ['$$member.user', user] } } },
+      projects: { $map: { input: { $ifNull: ['$projects', []] }, as: 'project', in: {
+        $mergeObjects: ['$$project', { tasks: { $map: { input: '$$project.tasks', as: 'task', in: {
+          $cond: [{ $eq: ['$$task.assignee', user] }, { $mergeObjects: ['$$task', { assignee: null }] }, '$$task'],
+        } } } }],
+      } } },
       groupTasks: { $map: { input: { $ifNull: ['$groupTasks', []] }, as: 'task', in: {
         $mergeObjects: ['$$task', { completedBy: {
           $filter: { input: { $ifNull: ['$$task.completedBy', []] }, as: 'completed', cond: { $ne: ['$$completed', user] } },

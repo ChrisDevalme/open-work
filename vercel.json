@@ -5,6 +5,6 @@
   "outputDirectory": "frontend/dist",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://open-work-5wmu.onrender.com/api/:path*" },
-    { "source": "/:page(updates|quarterly|profile|boards|year|quarter|reset-password)", "destination": "/index.html" }
+    { "source": "/:page(updates|quarterly|profile|projects|boards|year|quarter|reset-password)", "destination": "/index.html" }
   ]
 }

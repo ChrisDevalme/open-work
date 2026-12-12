@@ -1,6 +1,7 @@
 import { Router, json } from 'express'
 import * as accounts from '../controllers/accounts.js'
 import { generateWrapUp } from '../controllers/wrap-ups.js'
+import * as projects from '../controllers/projects.js'
 import * as boards from '../controllers/boards.js'
 import { limitRequests } from '../middleware/rate-limit.js'
 import { requireUser } from '../middleware/auth.js'
@@ -41,3 +42,6 @@ api.put('/boards/:id/trackers', boards.saveTrackers)
 api.put('/boards/:id/goal', boards.goal)
 api.put('/boards/:id/weeks/:week', boards.checkIn)
 api.post('/boards/:id/wrap-ups/:period', generateWrapUp)
+api.post('/boards/:id/projects', boards.requireOwner, projects.createProject)
+api.post('/boards/:id/projects/:projectId/tasks', boards.requireOwner, projects.createTask)
+api.patch('/boards/:id/projects/:projectId/tasks/:taskId', projects.editTask)

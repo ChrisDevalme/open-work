@@ -54,6 +54,16 @@ export const Board = model('Board', new Schema({
   owner: { type: id, ref: 'User', required: true },
   members: [member],
   invites: { type: [invite], select: false },
+  projects: [{
+    name: { type: String, required: true },
+    tasks: [{
+      title: { type: String, required: true },
+      notes: String,
+      due: String,
+      assignee: { type: id, ref: 'User' },
+      status: { type: String, enum: ['todo', 'doing', 'done'], default: 'todo' },
+    }],
+  }],
   groupTasks: [{
     text: { type: String, required: true },
     done: Boolean,

@@ -27,7 +27,7 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint not found
 const frontend = fileURLToPath(new URL('../frontend/dist', import.meta.url))
 if (existsSync(frontend)) {
   app.use(express.static(frontend))
-  app.get(['/updates', '/quarterly', '/profile', '/boards', '/year', '/quarter', '/reset-password'], (_req, res) => res.sendFile('index.html', { root: frontend }))
+  app.get(['/updates', '/quarterly', '/profile', '/projects', '/boards', '/year', '/quarter', '/reset-password'], (_req, res) => res.sendFile('index.html', { root: frontend }))
 }
 app.use((error, _req, res, _next) => {
   if (error.code === 11000) return res.status(409).json({ error: 'An account with that email already exists.' })
