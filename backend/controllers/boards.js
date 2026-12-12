@@ -147,6 +147,16 @@ export async function leave(req, res) {
   res.json({ ok: true })
 }
 
+export async function removeMember(req, res) {
+  const { memberId } = req.params
+  if (!isValidObjectId(memberId)) return res.status(404).json({ error: 'Board member not found.' })
+  if (String(req.board.owner) === memberId.toLowerCase()) {
+    return res.status(409).json({ error: 'The board owner cannot be removed.' })
+  }
+  if (!await leaveBoard(req.board.id, memberId.toLowerCase())) return res.status(404).json({ error: 'Board member not found.' })
+  res.json({ ok: true })
+}
+
 function trackerSettings(trackers) {
   if (!Array.isArray(trackers) || trackers.length > 20 || !trackers.every(tracker =>
     tracker && validId(tracker.id) && clean(tracker.name, 80) &&

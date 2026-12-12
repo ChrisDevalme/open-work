@@ -181,7 +181,31 @@ function BoardForm({ title, label, name, maxLength, initialValue, action, submit
     <Notice error={error} status={status} />
   </form>
 }
-function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, choose, onOpen, remove, rename }) {
+function BoardRoster({ board, canRemove, removeMember }) {
+  const removal = useAction()
+  return <section className="panel members-list">
+    <h2>Board members</h2>
+    <ul>{board.members.map(({ user }) => {
+      const role = boardRole(board, { id: user._id })
+      return <li key={user._id}>
+        <div className="roster-profile"><Avatar person={user} /><div><span>{user.name}</span>
+          {user.bio && <p className="muted">{user.bio}</p>}</div></div>
+        <div className="actions">
+          <span className="role-badge">{roleLabels[role]}</span>
+          {canRemove && role !== 'owner' && <button className="danger-button" disabled={removal.busy}
+            aria-label={'Remove ' + user.name + ' from board'} onClick={() => {
+              const message = 'Remove “' + user.name + '” from “' + board.name +
+                '”? Their check-ins, goals, and recaps on this board will be deleted. They’ll need a new invitation to rejoin.'
+              if (window.confirm(message)) removal.run(() => removeMember(board._id, user._id))
+            }}>Remove</button>}
+        </div>
+      </li>
+    })}</ul>
+    <Notice error={removal.error} />
+  </section>
+}
+
+function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, choose, onOpen, remove, rename, removeMember }) {
   const board = data?.board
   const role = board ? boardRole(board, user) : null
   const canManage = role === 'owner'
@@ -218,13 +242,7 @@ function BoardManagement({ data, user, isDemo, boards, active, onSignIn, onNew, 
             submit={async ({ name }) => { await rename(name); return 'Board name saved.' }} />
         </>}
         {!isDemo && role === 'owner' && <Invite boardId={board._id} />}
-        <section className="panel members-list">
-          <h2>Board members</h2>
-          <ul>{board.members.map(member => <li key={member.user._id}>
-            <div className="roster-profile"><Avatar person={member.user} /><div><span>{member.user.name}</span>
-              {member.user.bio && <p className="muted">{member.user.bio}</p>}</div></div><span className="role-badge">{roleLabels[boardRole(board, { id: member.user._id })]}</span>
-          </li>)}</ul>
-        </section>
+        <BoardRoster board={board} canRemove={!isDemo && canManage} removeMember={removeMember} />
       </div>
       {!isDemo && <section className="panel board-exit">
         <button className="danger-button" disabled={removal.busy} onClick={() => {
@@ -987,6 +1005,10 @@ function App() {
     clearAccount()
     navigate('/')
   }
+  async function removeMember(boardId, memberId) {
+    await api('/boards/' + boardId + '/members/' + memberId, 'DELETE')
+    await updateRemote()
+  }
   function removeBoard(id, owner) {
     return api('/boards/' + id + (owner ? '' : '/membership'), 'DELETE').then(() => {
       const remaining = boards.filter(board => board._id !== id)
@@ -1118,7 +1140,7 @@ function App() {
           signOut={logout} removeAccount={removeAccount} darkMode={darkMode} toggleTheme={toggleTheme} />
           : page === '/boards' ? <BoardManagement data={data} user={profile} isDemo={isDemo}
           onSignIn={() => setMode('auth')} onNew={onNew} boards={boards} active={active}
-          choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} rename={renameBoard} /> : data ?
+          choose={choose} onOpen={id => { choose(id); navigate('/') }} remove={removeBoard} rename={renameBoard} removeMember={removeMember} /> : data ?
           page === '/year' ? <YearSummary key={data.board._id + (period ?? '')} data={data}
             user={profile} period={period} save={saveReview} isDemo={isDemo} generate={generateRecap} /> :
           <Dashboard key={data.board._id} data={data} user={profile} isDemo={isDemo}

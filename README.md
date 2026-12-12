@@ -30,9 +30,9 @@ Open [the dashboard](http://localhost:5173). It opens on a sample board with bro
 | Role | Access |
 | --- | --- |
 | Contributor | Read the board and edit their own goals and check-ins |
-| Owner | Contributor access plus renaming the board, creating invitation codes, and deleting the board |
+| Owner | Contributor access plus renaming the board, creating invitation codes, removing contributors, and deleting the board |
 
-Leaving removes your check-ins from that board. Deleting your account removes your profile and check-ins, deletes the boards you own, and removes you from other boards. Normal deletion forms show the affected data before asking you to confirm.
+Leaving or being removed deletes the departing member’s updates for that board. Deleting your account removes your profile and check-ins, deletes the boards you own, and removes you from other boards. Normal deletion forms show the affected data before asking you to confirm.
 
 During each catch-up, review the selected week’s commitments, then use the next-week arrow to record new ones. Turn on **Repeat weekly** for a goal-linked task to carry it into later weeks of the same quarter. Each repeat starts unchecked. Uncheck the repeat option or remove the task and save to stop future copies. In Weekly updates, use **Add metric** to set a name and target you can reuse every week. Record the selected week’s completed amounts in the check-in. New weeks start at zero. Task completion shows completed tasks divided by all saved tasks for the calendar month and quarter. Months use the week ending date and quarters use the week starting date. Existing goals from before quarterly tracking are carried into the current quarter the first time they load.
 
