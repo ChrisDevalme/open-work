@@ -9,7 +9,8 @@ export function projectRecurringEntries(members, entries, throughWeek) {
     byUser.get(entry.user).set(entry.week, entry)
   }
 
-  for (const { user, quarterGoals } of members) {
+  for (const member of members) {
+    const { user } = member
     const saved = byUser.get(user._id)
     if (!saved) continue
     const starts = new Map()
@@ -20,7 +21,7 @@ export function projectRecurringEntries(members, entries, throughWeek) {
     }
 
     for (const [quarter, firstWeek] of starts) {
-      const goalIds = new Set(goalsForQuarter({ quarterGoals }, quarter).map(goal => goal.id))
+      const goalIds = new Set(goalsForQuarter(member, quarter).map(goal => goal.id))
       const active = new Map()
       const { finalWeek } = quarterDates(quarter)
       for (let week = firstWeek; week <= finalWeek && week <= throughWeek; week = shiftDay(week, 7)) {

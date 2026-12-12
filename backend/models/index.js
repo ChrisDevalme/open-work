@@ -17,6 +17,7 @@ const quarterReview = new Schema({
 }, { _id: false })
 const member = new Schema({
   quarterGoals: { type: Map, of: [goalItem] },
+  removedQuarterGoals: { type: Map, of: [String] },
   quarterReviews: { type: Map, of: quarterReview },
   wrapUps: { type: Map, of: new Schema({
     text: String, generatedAt: Date, claim: String, claimedAt: Date,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { daysBetween, goalsForQuarter, localDay, quarterDates, quarterOf, shiftDay } from '../../shared/quarter.js'
+import { daysBetween, goalsForQuarter, localDay, quarterDates, quarterOf, removedGoalIds, shiftDay } from '../../shared/quarter.js'
 import { wrapUpIsOpen, wrapUpPeriod } from '../../shared/wrap-ups.js'
 import { projectRecurringEntries } from '../../shared/recurring-tasks.js'
 import { monthNames, YearCalendar } from './year-calendar.jsx'
@@ -326,6 +326,7 @@ function GoalEditor({ member, quarter, save }) {
     })
   }}>
     <h2 className="update-form-title">Your quarterly goals</h2>
+    <p className="muted">Unfinished goals carry forward automatically. Remove a goal and save to stop carrying it forward.</p>
     <div className="goal-edit-list" role="group" aria-label="Quarterly goals">
       {goals.map(({ id, text, done }, index) => <div className="goal-edit" key={id}>
         <label><span className="goal-edit-title"><span className="goal-mark" aria-hidden="true" />Goal {index + 1}</span>
@@ -799,6 +800,7 @@ function Dashboard({ data, user, isDemo, update, page, openPage }) {
     }
     update({ board: { ...board, members: board.members.map(member => member === own ? {
       ...member, quarterGoals: { ...member.quarterGoals, [values.quarter]: values.goals },
+      removedQuarterGoals: { ...member.removedQuarterGoals, [values.quarter]: removedGoalIds(member, values.quarter, values.goals) },
     } : member) }, entries })
   }
   async function saveTrackerSettings(settings) {

@@ -27,6 +27,28 @@ export function daysBetween(start, end) {
   return (Date.parse(end) - Date.parse(start)) / DAY
 }
 
+function quarterValue(quarters, quarter) {
+  return quarters instanceof Map ? quarters.get(quarter) : quarters?.[quarter]
+}
+
 export function goalsForQuarter(member, quarter) {
-  return member.quarterGoals?.[quarter] ?? []
+  const { quarterGoals, removedQuarterGoals } = member
+  const keys = quarters => quarters instanceof Map ? [...quarters.keys()] : Object.keys(quarters ?? {})
+  const periods = [...new Set([...keys(quarterGoals), ...keys(removedQuarterGoals), quarter])].sort()
+  let goals = []
+  for (const period of periods) {
+    if (period > quarter) break
+    const saved = quarterValue(quarterGoals, period) ?? []
+    const excluded = new Set([...saved.map(goal => goal.id), ...(quarterValue(removedQuarterGoals, period) ?? [])])
+    goals = [...saved, ...goals.filter(goal => !goal.done && !excluded.has(goal.id))]
+  }
+  return goals
+}
+
+export function removedGoalIds(member, quarter, goals) {
+  const savedIds = new Set(goals.map(goal => goal.id))
+  return [...new Set([
+    ...(quarterValue(member.removedQuarterGoals, quarter) ?? []),
+    ...goalsForQuarter(member, quarter).map(goal => goal.id),
+  ])].filter(id => !savedIds.has(id))
 }

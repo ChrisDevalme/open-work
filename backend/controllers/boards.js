@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { isValidObjectId } from 'mongoose'
-import { localDay, quarterDates, quarterOf } from '../../shared/quarter.js'
+import { goalsForQuarter, localDay, quarterDates, quarterOf, removedGoalIds } from '../../shared/quarter.js'
 import { activeMembership, activeRecord, deleteOwnedBoard, leaveBoard, membershipIdentity } from '../models/lifecycle.js'
 import { Board, Entry, User } from '../models/index.js'
 import { wrapUpsEnabled } from './wrap-ups.js'
@@ -174,6 +174,7 @@ export async function goal(req, res) {
     return res.status(400).json({ error: 'Enter up to 500 characters for each goal.' })
   }
   const changes = {
+    ['members.$.removedQuarterGoals.' + quarter]: removedGoalIds(req.boardMember, quarter, goals),
     ['members.$.quarterGoals.' + quarter]: goals.map(({ id, text, done = false }) => ({ id, text: text.trim(), done })),
   }
   if (trackers !== undefined) {
@@ -220,7 +221,7 @@ export async function checkIn(req, res) {
   const blockers = clean(req.body.blockers, 2000)
   const member = req.boardMember
   const filter = { board: req.board.id, user: req.user, week, ...membershipIdentity(member) }
-  const goals = new Map((member.quarterGoals?.get(quarterOf(week)) ?? []).map(goal => [goal.id, goal.text]))
+  const goals = new Map(goalsForQuarter(member, quarterOf(week)).map(goal => [goal.id, goal.text]))
   const previous = await Entry.findOne(filter).select('commitments stoppedRepeatIds')
   for (const task of previous?.commitments ?? []) {
     if (task.goalId && !goals.has(task.goalId)) goals.set(task.goalId, task.goalText)
